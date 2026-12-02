@@ -1,13 +1,11 @@
 # Publicação do VersaEdit
 
-Estado atual: **0.5.0-beta.4 em preparação** (colagem, estilo antes de digitar, área escondida,
-fontes em três camadas e pincel de formatação). O repositório passou para a organização
-**WattsBR** (`github.com/WattsBR/versaedit`): antes de publicar, **(mantenedor)** trocar no
-npmjs.com o Trusted Publisher para a organização `WattsBR` (seção 6) e conferir os ambientes
-`npm-publish` e `github-pages` no repositório novo. Última publicada: **0.5.0-beta.3**, no npm em
-23/11/2026 pelo workflow de publicação (Trusted Publishing, com proveniência; dist-tags `beta` e
-`latest`; tag git `v0.5.0-beta.3` no commit `b6b6742`). A 0.5.0-beta.2 foi publicada em 16/11/2026
-(tag `v0.5.0-beta.2` no commit `e7e16ba`) e a 0.5.0-beta.1 em 23/10/2026. Cada passo
+Estado atual: **0.5.0-beta.4 publicada** no npm em 02/12/2026 pelo workflow de publicação, já pela
+organização **WattsBR** (`github.com/WattsBR/versaedit`; Trusted Publishing, com proveniência;
+dist-tags `beta` e `latest`; tag git `v0.5.0-beta.4` no commit `a07c468`; site publicado no mesmo
+dia). A 0.5.0-beta.3 foi publicada em 23/11/2026 (tag `v0.5.0-beta.3` no commit `b6b6742`), a
+0.5.0-beta.2 em 16/11/2026 (tag `v0.5.0-beta.2` no commit `e7e16ba`) e a 0.5.0-beta.1 em
+23/10/2026. Cada passo
 marcado **(mantenedor)** é feito por você, na sua conta; os demais são preparados no repositório.
 Nada é publicado sem a sua confirmação expressa.
 
