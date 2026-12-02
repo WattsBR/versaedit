@@ -1,10 +1,13 @@
 # Publicação do VersaEdit
 
-Estado atual: **0.5.0-beta.3 publicada** no npm em 23/11/2026 pelo workflow de publicação
-(Trusted Publishing, com proveniência; dist-tags `beta` e `latest`; tag git `v0.5.0-beta.3` no
-commit `b6b6742`). Na execução, o passo "Confere no registro" esgotou os 5 minutos de espera com a
-versão já publicada: o registro demorou mais que isso para mostrá-la. A 0.5.0-beta.2 foi publicada
-em 16/11/2026 (tag `v0.5.0-beta.2` no commit `e7e16ba`) e a 0.5.0-beta.1 em 23/10/2026. Cada passo
+Estado atual: **0.5.0-beta.4 em preparação** (colagem, estilo antes de digitar, área escondida,
+fontes em três camadas e pincel de formatação). O repositório passou para a organização
+**WattsBR** (`github.com/WattsBR/versaedit`): antes de publicar, **(mantenedor)** trocar no
+npmjs.com o Trusted Publisher para a organização `WattsBR` (seção 6) e conferir os ambientes
+`npm-publish` e `github-pages` no repositório novo. Última publicada: **0.5.0-beta.3**, no npm em
+23/11/2026 pelo workflow de publicação (Trusted Publishing, com proveniência; dist-tags `beta` e
+`latest`; tag git `v0.5.0-beta.3` no commit `b6b6742`). A 0.5.0-beta.2 foi publicada em 16/11/2026
+(tag `v0.5.0-beta.2` no commit `e7e16ba`) e a 0.5.0-beta.1 em 23/10/2026. Cada passo
 marcado **(mantenedor)** é feito por você, na sua conta; os demais são preparados no repositório.
 Nada é publicado sem a sua confirmação expressa.
 
@@ -88,7 +91,7 @@ A configuração de Trusted Publishing fica nas configurações **do pacote** no
 o pacote precisa existir. Por isso a primeira versão sai da sua máquina, com 2FA:
 
 ```bash
-git clone https://github.com/meucom-dev/versaedit.git versaedit-release && cd versaedit-release
+git clone https://github.com/WattsBR/versaedit.git versaedit-release && cd versaedit-release
 git checkout <commit da versão>
 npm ci
 npm run test:package          # build + pacote + exemplos (precisa do Microsoft Edge ou Chromium)
@@ -107,7 +110,7 @@ npm view versaedit dist-tags
 ## 6. Trusted Publishing para as próximas versões
 
 1. **(mantenedor)** npmjs.com → pacote `versaedit` → Settings → **Trusted publisher** → GitHub
-   Actions: Organization or user `meucom-dev` · Repository `versaedit` · Workflow filename
+   Actions: Organization or user `WattsBR` (antes da 0.5.0-beta.4: `meucom-dev`) · Repository `versaedit` · Workflow filename
    `release.yml` · Environment name `npm-publish` (tudo exatamente assim; o npm só valida na hora
    de publicar). A primeira publicação com essa configuração tem de ocorrer em até 2 dias.
 2. **(mantenedor)** Mesma página → Publishing access → **Require two-factor authentication and

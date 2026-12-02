@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Security problems: do **not** use this form — see the [security policy](https://github.com/meucom-dev/versaedit/security/policy).
-        Problemas de segurança: **não** use este formulário — veja a [política de segurança](https://github.com/meucom-dev/versaedit/security/policy).
+        Security problems: do **not** use this form — see the [security policy](https://github.com/WattsBR/versaedit/security/policy).
+        Problemas de segurança: **não** use este formulário — veja a [política de segurança](https://github.com/WattsBR/versaedit/security/policy).
   - type: input
     id: version
     attributes:
       label: VersaEdit version / Versão
-      placeholder: 0.5.0-beta.3
+      placeholder: 0.5.0-beta.4
     validations:
       required: true
   - type: input

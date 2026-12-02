@@ -401,7 +401,7 @@ ${t.references.map(([href, label, after], i) => `          <li id="ref-${i + 1}"
           ${factRow(t.facts.started, '2026')}
           ${factRow(t.facts.preview, t.facts.previewValue)}
           ${factRow(t.facts.playground, '<a href="/playground/">versaedit.dev/playground</a>')}
-          ${factRow(t.facts.repository, `<a href="${REPO}">github.com/meucom-dev/versaedit</a>`)}
+          ${factRow(t.facts.repository, `<a href="${REPO}">github.com/WattsBR/versaedit</a>`)}
           ${factRow(t.facts.writtenIn, 'TypeScript')}
           ${factRow(t.facts.framework, 'React 18.3+ / 19')}
           ${factRow(t.facts.dependency, '<a href="https://github.com/cure53/DOMPurify">DOMPurify</a>')}

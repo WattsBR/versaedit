@@ -4,14 +4,14 @@ name: Publicação no npm (beta)
 # e com aprovação no ambiente "npm-publish" (Settings → Environments →
 # Required reviewers). Usa Trusted Publishing (OIDC): nenhum token guardado.
 # Configuração no npmjs.com (Package → Settings → Trusted publisher):
-#   Organization or user: meucom-dev · Repository: versaedit
+#   Organization or user: WattsBR · Repository: versaedit
 #   Workflow filename: release.yml · Environment name: npm-publish
 # Com o repositório público, o npm gera a proveniência automaticamente.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versão a publicar — igual à do package.json (ex.: 0.5.0-beta.3)'
+        description: 'Versão a publicar — igual à do package.json (ex.: 0.5.0-beta.4)'
         required: true
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
             if (p.version !== process.env.VERSION) fail('versão pedida ' + process.env.VERSION + ' ≠ package.json ' + p.version)
             if (!/^\d+\.\d+\.\d+-beta\.\d+$/.test(p.version)) fail('só versões beta (x.y.z-beta.n) por este workflow')
             if (p.publishConfig?.tag !== 'beta') fail('publishConfig.tag deve ser beta')
-            if (p.repository?.url !== 'git+https://github.com/meucom-dev/versaedit.git') fail('repository.url diferente do repositório')
+            if (p.repository?.url !== 'git+https://github.com/WattsBR/versaedit.git') fail('repository.url diferente do repositório')
             console.log('✔ versaedit@' + p.version + ' pronto para publicar com a tag beta')
           "
           grep -q "## \[$VERSION\]" CHANGELOG.md || { echo "✖ CHANGELOG sem a seção [$VERSION]"; exit 1; }

@@ -6,6 +6,63 @@ by the internal stabilization batches.
 
 ## [Unreleased]
 
+## [0.5.0-beta.4] - unreleased
+
+### Added
+
+- **Format painter**: a brush button in the `format` toolbar group. One click copies the formatting
+  of the selection (or of the caret) and applies it once to the next text selected with the mouse; a
+  click without dragging paints the whole word. Double-click keeps it on until Esc or another click.
+  It copies font, size, color, bold, italic, underline, strikethrough and highlight (the target's
+  own formatting is replaced; links stay); target paragraphs selected entirely also get the source
+  paragraph's alignment, space before and after, line height and first-line indent. One undo step
+  per application. Core API: `startFormatPainter(sticky)`, `stopFormatPainter()`,
+  `formatPainterMode()` and the `onFormatPainter` callback.
+- **Fonts in three layers**, listing only fonts that look the same in the editor and on the
+  published page:
+  - `fontPack="google"` (off by default): 25 free (OFL) Google Fonts in groups (sans serif, serif,
+    display, handwriting, code), loaded with a single stylesheet; if Google does not respond, the
+    pack leaves the menu. `googleFontsUrlFor(html, alsoUse?)` returns, for the published page, a
+    Google Fonts URL with only the pack fonts used in the HTML (or `null`), and `GOOGLE_FONT_PACK`
+    exports the list.
+  - `customFonts`: your own fonts (family and files); the editor adds the `@font-face`, lists them
+    under "Custom fonts" and drops a font whose main file fails to load. `customFontsCss(fonts)`
+    gives the same CSS for the published page (family names, URLs and weights are escaped).
+  - The font menu shows titled groups (new optional `group` in `FontFamilyOption`) with each name
+    in its own font, and the interface font as "System default" (translated).
+- The font size box shows the real size of the text (`13,5` in pt-BR, `13.5` in English) instead of
+  the nearest menu option, with the value added to the list while it is selected, as in Word. New
+  label `decimalSeparator`.
+
+### Changed
+
+- **Default font menu**: only system fonts (System default, Arial, Courier New, Georgia, Tahoma,
+  Times New Roman, Trebuchet MS, Verdana). Segoe UI (Windows only) and the generic `sans-serif`,
+  `serif` and `monospace` were removed from the menu; text that already uses them is unchanged.
+- With `pasteSpacing: 'preserve'`, text pasted from sources other than Word (web pages, chats,
+  Google Docs) keeps the space before and after and the line height of its blocks; when none comes,
+  a web page default is used (12pt after paragraphs and headings, line height 1.5 in paragraphs;
+  list items and table cells stay compact). `'remove'` (the default) is unchanged.
+- The repository moved to the `WattsBR` organization: `repository`, `bugs`, issue templates, the
+  release workflow check and the site now point to `github.com/WattsBR/versaedit`.
+
+### Fixed
+
+- Font and size chosen before typing (with no selection) are now applied to the typed text, also
+  with composed characters (accents, IME, Safari), and the toolbar shows the pending choice; moving
+  the caret discards it, as in Word.
+- Pasted content whose blocks came wrapped in an inline element (a `<span>` or the Google Docs
+  `<b id="docs-internal-guid-…">` wrapper) is restructured: the blocks leave the wrapper and keep
+  its formatting, so Backspace at the start of a paragraph joins lines again. The same repair runs
+  when content is loaded.
+- `text-align` is kept only on block elements; on an inline element (for example
+  `text-align: start` from Google Docs) it made the alignment buttons act on the span.
+- An editor created or kept inside a hidden container (a tab with `display: none`) no longer
+  records, reports or applies a 0×0 size; when it becomes visible it returns to its size, or to the
+  size requested by `setSize` while hidden.
+- Resize handles (editing area, images and text boxes) capture the pointer and use the release
+  point, so the final size in Safari/WebKit no longer falls short.
+
 ## [0.5.0-beta.3] - 2026-11-23
 
 ### Fixed
