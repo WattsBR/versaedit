@@ -11,6 +11,17 @@ export function cssFontSizeToPoints(value: string): number | null {
 }
 
 // Opção do menu de tamanhos mais próxima de um valor em pontos
+/**
+ * Tamanho real para a barra (beta.4): a opção do menu quando é a mesma (até
+ * 0,05 pt de diferença, arredondamento do navegador); senão o valor com uma casa
+ * decimal (13.5). Assim a barra mostra "13,5" como o Word, e escolher 14 aplica.
+ */
+export function fontSizeLabel(points: number, sizes: number[]): string {
+  const same = sizes.find((size) => Math.abs(size - points) < 0.05)
+  if (same !== undefined) return String(same)
+  return String(Math.round(points * 10) / 10)
+}
+
 export function closestFontSizeOption(points: number, sizes: number[]): string {
   return String(
     sizes.reduce(

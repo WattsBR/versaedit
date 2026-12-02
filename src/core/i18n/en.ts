@@ -8,6 +8,8 @@ export const en = {
   fontFamily: 'Font family',
   fontFallback: 'Font',
   fontSize: 'Font size',
+  /** Separador decimal dos tamanhos na barra (13.5 pt) — beta.4 */
+  decimalSeparator: '.',
   paragraph: 'Paragraph',
   heading2: 'Heading H2',
   heading3: 'Heading H3',

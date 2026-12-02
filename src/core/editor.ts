@@ -29,7 +29,7 @@ import {
   snapshotEditor,
   splitPaper,
 } from './file'
-import { closestFontSizeOption, matchFontFamily } from './fonts'
+import { fontSizeLabel, matchFontFamily } from './fonts'
 import { withCallBoundary } from './boundary'
 import { createEditorHistory } from './history'
 import { resolveLabels, type VersaEditLabels, type VersaEditLocale } from './i18n'
@@ -330,6 +330,10 @@ export class VersaEditCore {
   // Direção da seleção guardada (a faixa não tem direção)
   private savedBackward = false
   private pendingStyle: PendingTypingStyle = {}
+  // Onde o estilo pendente foi escolhido (beta.4): o cursor saindo dali o desfaz
+  private pendingAt: { node: Node; offset: number } | null = null
+  // Composição em andamento (acentos com tecla morta, sugestões do sistema, IME)
+  private composing = false
   private preview: SelectionPreview | null = null
 
   // Imagem ou caixa de texto selecionada
@@ -533,7 +537,7 @@ export class VersaEditCore {
     ['beforeinput', (e) => this.handleBeforeInput(e as InputEvent)],
     ['paste', (e) => this.handlePaste(e as ClipboardEvent)],
     ['compositionstart', () => this.handleCompositionStart()],
-    ['compositionend', () => this.handleCompositionEnd()],
+    ['compositionend', (e) => this.handleCompositionEnd(e as CompositionEvent)],
     ['input', (e) => this.handleInput(e as InputEvent)],
     ['focusin', (e) => this.handleFocusIn(e as FocusEvent)],
     ['focusout', (e) => this.handleBlur(e as FocusEvent)],
@@ -844,23 +848,61 @@ export class VersaEditCore {
     if (!isRangeWithinEditor(editor, range)) return
     this.savedRange = range.cloneRange()
     this.savedBackward = isSelectionBackward(sel)
-    if (!range.collapsed) this.pendingStyle = {}
+    if (!range.collapsed) this.clearPendingStyle()
+    // Cursor levado para outro lugar (clique, setas): a escolha pendente não vale
+    // mais (beta.4). Durante uma composição o cursor anda com o texto: fica
+    else if (
+      this.pendingAt &&
+      !this.composing &&
+      (range.startContainer !== this.pendingAt.node || range.startOffset !== this.pendingAt.offset)
+    ) {
+      this.clearPendingStyle()
+    }
     // Usa o nó de início da seleção (funciona tanto com seleção quanto com cursor)
     const node = range.startContainer
     const el = node.nodeType === 3 ? node.parentElement : (node as HTMLElement)
     if (!el) return
     const computed = window.getComputedStyle(el)
     const style: SelectionStyle = {}
-    // CSS pixels → pontos tipográficos (mesma unidade e escala do Word)
+    // CSS pixels → pontos tipográficos (mesma unidade e escala do Word). O valor
+    // real (13,5), não a opção mais próxima do menu (beta.4)
     const sizePx = parseFloat(computed.fontSize)
     if (Number.isFinite(sizePx)) {
-      style.fontSize = closestFontSizeOption((sizePx * 72) / 96, this.opts.fontSizes)
+      style.fontSize = fontSizeLabel((sizePx * 72) / 96, this.opts.fontSizes)
     }
     const rgb = computed.color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
     if (rgb) style.textColor = `#${toHex(rgb[1])}${toHex(rgb[2])}${toHex(rgb[3])}`.toUpperCase()
     const match = matchFontFamily(computed.fontFamily, this.opts.fontFamilies)
     if (match) style.fontFamily = match.value
+    // Com o cursor parado onde a escolha foi feita, a barra mostra a escolha
+    // pendente (antes voltava ao estilo do texto em volta) — beta.4
+    const pending = this.pendingStyle
+    if (range.collapsed && this.pendingAt) {
+      const pendingPt = pending.fontSize ? Number.parseFloat(pending.fontSize) : Number.NaN
+      if (Number.isFinite(pendingPt)) style.fontSize = fontSizeLabel(pendingPt, this.opts.fontSizes)
+      if (pending.fontFamily) {
+        style.fontFamily =
+          matchFontFamily(pending.fontFamily, this.opts.fontFamilies)?.value ?? pending.fontFamily
+      }
+      if (pending.color) style.textColor = pending.color.toUpperCase()
+    }
     this.cb.onSelectionStyle?.(style)
+  }
+
+  // Estilo pendente: guardado com o lugar do cursor (o da seleção já restaurada,
+  // que o navegador pode ter ajustado); sai ao digitar ou ao mover o cursor
+  private armPendingStyle(patch: PendingTypingStyle): void {
+    this.pendingStyle = { ...this.pendingStyle, ...patch }
+    const selection = window.getSelection()
+    const at = selection?.rangeCount ? selection.getRangeAt(0) : this.savedRange
+    this.pendingAt = at ? { node: at.startContainer, offset: at.startOffset } : null
+    // A barra mostra a escolha na hora (sem esperar o selectionchange)
+    this.handleSelectionChange()
+  }
+
+  private clearPendingStyle(): void {
+    this.pendingStyle = {}
+    this.pendingAt = null
   }
 
   private getCurrentRange(): Range | null {
@@ -915,7 +957,7 @@ export class VersaEditCore {
       if (isRangeWithinEditor(this.el, range)) {
         this.savedRange = range.cloneRange()
         this.savedBackward = isSelectionBackward(sel)
-        if (!range.collapsed) this.pendingStyle = {}
+        if (!range.collapsed) this.clearPendingStyle()
       }
     }
   }
@@ -992,7 +1034,7 @@ export class VersaEditCore {
       this.selectEnds(ends)
       return false
     }
-    this.pendingStyle = {}
+    this.clearPendingStyle()
     this.selectStyled(result, backward)
     this.emitChange()
     return true
@@ -1028,9 +1070,13 @@ export class VersaEditCore {
     const editor = this.el
     const range = this.getCurrentRange()
     if (!range || range.collapsed) {
-      this.pendingStyle = { ...this.pendingStyle, fontFamily: font }
-      if (range) this.restoreRange(range)
-      else editor.focus()
+      if (range) {
+        this.restoreRange(range)
+        this.armPendingStyle({ fontFamily: font })
+      } else {
+        this.pendingStyle = { ...this.pendingStyle, fontFamily: font }
+        editor.focus()
+      }
       return
     }
 
@@ -1054,8 +1100,8 @@ export class VersaEditCore {
   applyFontSizePt = (pt: string): void => {
     const range = this.getCurrentRange()
     if (range?.collapsed) {
-      this.pendingStyle = { ...this.pendingStyle, fontSize: `${pt}pt` }
       this.restoreRange(range)
+      this.armPendingStyle({ fontSize: `${pt}pt` })
       return
     }
 
@@ -1077,8 +1123,8 @@ export class VersaEditCore {
   applyColor = (command: 'foreColor' | 'hiliteColor', color: string): void => {
     const range = this.getCurrentRange()
     if (command === 'foreColor' && range?.collapsed) {
-      this.pendingStyle = { ...this.pendingStyle, color }
       this.restoreRange(range)
+      this.armPendingStyle({ color })
       return
     }
 
@@ -2112,7 +2158,7 @@ export class VersaEditCore {
     selection?.removeAllRanges()
     selection?.addRange(caret)
     this.savedRange = caret.cloneRange()
-    this.pendingStyle = {}
+    this.clearPendingStyle()
     this.enforceHeight()
     this.emitChange()
   }
@@ -2169,7 +2215,7 @@ export class VersaEditCore {
       selection?.removeAllRanges()
       selection?.addRange(caret)
       this.savedRange = caret.cloneRange()
-      if (hasPendingStyle) this.pendingStyle = {}
+      if (hasPendingStyle) this.clearPendingStyle()
     } else {
       const lastInsertedNode = fragment.lastChild
       range.insertNode(fragment)
@@ -2179,7 +2225,7 @@ export class VersaEditCore {
         selection?.removeAllRanges()
         selection?.addRange(range)
         this.savedRange = range.cloneRange()
-        this.pendingStyle = {}
+        this.clearPendingStyle()
       } else if (lastInsertedNode) {
         range.setStartAfter(lastInsertedNode)
         range.collapse(true)
@@ -2191,7 +2237,7 @@ export class VersaEditCore {
     editor.focus()
     if (pasted.fontSizePt && !pendingStyle.fontSize) {
       this.cb.onSelectionStyle?.({
-        fontSize: closestFontSizeOption(pasted.fontSizePt, this.opts.fontSizes),
+        fontSize: fontSizeLabel(pasted.fontSizePt, this.opts.fontSizes),
       })
     }
     if (pasted.fontFamily && !pendingStyle.fontFamily) {
@@ -2397,6 +2443,7 @@ export class VersaEditCore {
   // próprio, com a seleção e o conteúdo de antes dela, e só fecha depois do fim
   // dela, mesmo com pausas longas (escolha de candidatos)
   private handleCompositionStart(): void {
+    this.composing = true
     this.recordMutations(this.observer?.takeRecords() ?? [])
     this.history.close(this.currentSnapshot)
     this.lastInteraction = 'typing'
@@ -2407,9 +2454,53 @@ export class VersaEditCore {
   // Fim da composição: o texto final que ainda chegar (o Safari o insere depois do
   // compositionend) é digitação do mesmo passo, mesmo que uma chamada à API no meio
   // da composição tenha contado como comando
-  private handleCompositionEnd(): void {
+  private handleCompositionEnd(e: CompositionEvent): void {
     this.lastInteraction = 'typing'
     this.history.compose(false, this.currentSnapshot)
+    // Estilo pendente com texto composto (acentos com tecla morta, sugestões do
+    // Windows, IME): a composição não pode ser cancelada no beforeinput, então o
+    // texto composto recebe o estilo depois de entrar. O Safari insere o texto
+    // final depois do compositionend: espera a volta do laço de eventos (beta.4)
+    const data = e.data ?? ''
+    setTimeout(() => {
+      this.composing = false
+      if (data) this.styleComposedText(data)
+    }, 0)
+  }
+
+  // Envolve o texto recém-composto (logo antes do cursor) com o estilo pendente
+  private styleComposedText(data: string): void {
+    const style = this.pendingStyle
+    if (!style.fontSize && !style.color && !style.fontFamily) return
+    const selection = window.getSelection()
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+    if (!range?.collapsed || !isRangeWithinEditor(this.el, range)) return
+    // Cursor no texto ou logo depois dele (no elemento, após o nó de texto)
+    let node: Node = range.startContainer
+    let offset = range.startOffset
+    if (!(node instanceof Text) && offset > 0 && node.childNodes[offset - 1] instanceof Text) {
+      node = node.childNodes[offset - 1]
+      offset = (node as Text).length
+    }
+    if (!(node instanceof Text) || offset < data.length) return
+    if (node.data.slice(offset - data.length, offset) !== data) return
+    const composed = node.splitText(offset - data.length)
+    composed.splitText(data.length)
+    const span = document.createElement('span')
+    if (style.fontSize) span.style.fontSize = style.fontSize
+    if (style.color) span.style.color = style.color
+    if (style.fontFamily) span.style.fontFamily = style.fontFamily
+    composed.replaceWith(span)
+    span.appendChild(composed)
+    const caret = document.createRange()
+    caret.setStart(composed, composed.length)
+    caret.collapse(true)
+    selection!.removeAllRanges()
+    selection!.addRange(caret)
+    this.savedRange = caret.cloneRange()
+    this.clearPendingStyle()
+    this.enforceHeight()
+    this.emitChange()
   }
 
   // Desfazer/refazer que o navegador já aplicou: as mudanças dele não viram passo;

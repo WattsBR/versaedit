@@ -81,7 +81,18 @@ test.describe('props e idiomas', () => {
     const sizes = await page
       .locator('#host select[aria-label="Font size"] option')
       .allTextContents()
-    expect(sizes).toEqual(['10 pt', '30 pt'])
+    // beta.4: a barra mostra o tamanho real do texto (12 pt, o padrão do editor)
+    // mesmo fora do menu do host, como o Word; as opções do host vêm em volta dele
+    expect(sizes).toEqual(['10 pt', '12 pt', '30 pt'])
+    // Num texto de um tamanho do menu, só as opções do host
+    await page.locator('#host .ve-content').evaluate((el) => {
+      el.innerHTML = '<p><span style="font-size: 30pt">grande</span></p>'
+    })
+    await selectText(page, 'grande')
+    await expect(page.locator('#host select[aria-label="Font size"] option')).toHaveText([
+      '10 pt',
+      '30 pt',
+    ])
   })
 
   test('conteúdo antigo com amesa-paper é lido e salvo como ve-paper', async ({ page }) => {

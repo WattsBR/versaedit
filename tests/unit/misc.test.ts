@@ -38,6 +38,8 @@ describe('idiomas', () => {
       'linkApply',
       'linkCancel',
       'numberedList',
+      // Vírgula decimal: a mesma em espanhol e português (beta.4)
+      'decimalSeparator',
     ])
     for (const key of Object.keys(en) as (keyof typeof en)[]) {
       if (SAME.has(key)) continue

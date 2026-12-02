@@ -10,6 +10,7 @@ export const ptBR: VersaEditLabels = {
   fontFamily: 'Família da fonte',
   fontFallback: 'Fonte',
   fontSize: 'Tamanho da fonte',
+  decimalSeparator: ',',
   paragraph: 'Parágrafo',
   heading2: 'Título H2',
   heading3: 'Título H3',

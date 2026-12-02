@@ -10,6 +10,7 @@ export const es: VersaEditLabels = {
   fontFamily: 'Familia de fuente',
   fontFallback: 'Fuente',
   fontSize: 'Tamaño de fuente',
+  decimalSeparator: ',',
   paragraph: 'Párrafo',
   heading2: 'Título H2',
   heading3: 'Título H3',

@@ -43,6 +43,18 @@ const HEADING_BLOCKS: { label: keyof VersaEditLabels; tag: string }[] = [
   { label: 'quote', tag: 'blockquote' },
 ]
 
+/**
+ * Opções do menu de tamanho: as do menu e, se o tamanho atual não for uma delas
+ * (13,5 de um texto colado), ele também, na ordem (beta.4)
+ */
+export function sizeOptions(fontSizes: number[], current: string): number[] {
+  const value = Number.parseFloat(current)
+  if (!Number.isFinite(value) || fontSizes.some((size) => Math.abs(size - value) < 0.05)) {
+    return fontSizes
+  }
+  return [...fontSizes, value].sort((a, b) => a - b)
+}
+
 /** Grupos de ferramentas da barra, na ordem em que aparecem */
 export const TOOLBAR_GROUPS = [
   'dictation',
@@ -309,9 +321,11 @@ export function Toolbar({
                 title={L.fontSize}
                 aria-label={L.fontSize}
               >
-                {fontSizes.map((pt) => (
+                {/* Tamanho real fora do menu (13,5): aparece como opção, para a barra
+                    mostrar o valor certo e escolher qualquer outro aplicar (beta.4) */}
+                {sizeOptions(fontSizes, state.currentFontSize).map((pt) => (
                   <option key={pt} value={String(pt)}>
-                    {pt} pt
+                    {String(pt).replace('.', L.decimalSeparator)} pt
                   </option>
                 ))}
               </select>
