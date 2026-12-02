@@ -553,3 +553,28 @@ test('Aparência: margem dos objetos por lado, no editor, no JSX e no publicado'
   await expect(field('text')).toHaveValue('16')
   await expect(page.getByTestId('jsx')).not.toContainText('objectMargin')
 })
+
+// beta.4: o texto do editor principal fica guardado neste navegador
+test('recarregar a página devolve o texto; Limpar recomeça do zero', async ({ page }) => {
+  await page.goto('/')
+  const content = page.locator('.ve-content').first()
+  await content.click()
+  await page.keyboard.type('Texto que volta')
+  // O onChange grava; recarregar devolve o mesmo texto
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('versaedit-playground:content')))
+    .toContain('Texto que volta')
+  await page.reload()
+  await expect(page.locator('.ve-content').first()).toContainText('Texto que volta')
+  // Limpar (barra) pede confirmação e apaga; o recarregar começa vazio
+  page.once('dialog', (dialog) => void dialog.accept())
+  await page
+    .getByRole('toolbar')
+    .first()
+    .getByRole('button', { name: /Clear the editing area/ })
+    .click()
+  await expect(page.locator('.ve-content').first()).not.toContainText('Texto que volta')
+  await page.reload()
+  await expect(page.locator('.ve-content').first()).toBeVisible()
+  await expect(page.locator('.ve-content').first()).not.toContainText('Texto que volta')
+})

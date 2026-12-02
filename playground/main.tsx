@@ -27,7 +27,7 @@ const TEXT = {
     useOnSave: 'Show editor with onSave',
     hideOnSave: 'Hide editor with onSave',
     siteNote:
-      'Beta — the API may change before 1.0. Nothing you type leaves your browser: VersaEdit has no server. This playground loads its fonts from Google Fonts (your browser contacts Google; the editor package does not by default). Dictation, when used, sends audio to your browser vendor (Google, Microsoft or Apple).',
+      'Beta — the API may change before 1.0. Nothing you type leaves your browser: VersaEdit has no server, and this playground keeps your text in this browser only (Clear on the toolbar starts over). This playground loads its fonts from Google Fonts (your browser contacts Google; the editor package does not by default). Dictation, when used, sends audio to your browser vendor (Google, Microsoft or Apple).',
   },
   'pt-BR': {
     locale: 'Idioma',
@@ -36,7 +36,7 @@ const TEXT = {
     useOnSave: 'Mostrar editor com onSave',
     hideOnSave: 'Esconder editor com onSave',
     siteNote:
-      'Beta — a API pode mudar antes da 1.0. Nada do que você digita sai do navegador: o VersaEdit não tem servidor. Este playground carrega as fontes do Google Fonts (seu navegador contata o Google; o pacote do editor não faz isso por padrão). O ditado, quando usado, envia o áudio ao fabricante do navegador (Google, Microsoft ou Apple).',
+      'Beta — a API pode mudar antes da 1.0. Nada do que você digita sai do navegador: o VersaEdit não tem servidor, e este playground guarda o texto só neste navegador (Limpar, na barra, recomeça do zero). Este playground carrega as fontes do Google Fonts (seu navegador contata o Google; o pacote do editor não faz isso por padrão). O ditado, quando usado, envia o áudio ao fabricante do navegador (Google, Microsoft ou Apple).',
   },
   es: {
     locale: 'Idioma',
@@ -45,9 +45,29 @@ const TEXT = {
     useOnSave: 'Mostrar editor con onSave',
     hideOnSave: 'Ocultar editor con onSave',
     siteNote:
-      'Beta — la API puede cambiar antes de la 1.0. Nada de lo que escriba sale de su navegador: VersaEdit no tiene servidor. Este playground carga sus fuentes desde Google Fonts (su navegador se conecta con Google; el paquete del editor no lo hace de forma predeterminada). El dictado, cuando se usa, envía el audio al fabricante del navegador (Google, Microsoft o Apple).',
+      'Beta — la API puede cambiar antes de la 1.0. Nada de lo que escriba sale de su navegador: VersaEdit no tiene servidor, y este playground guarda el texto solo en este navegador (Limpiar, en la barra, empieza de cero). Este playground carga sus fuentes desde Google Fonts (su navegador se conecta con Google; el paquete del editor no lo hace de forma predeterminada). El dictado, cuando se usa, envía el audio al fabricante del navegador (Google, Microsoft o Apple).',
   },
 } satisfies Record<VersaEditLocale, Record<string, string>>
+
+// Texto do editor principal guardado neste navegador (beta.4): recarregar a página
+// devolve o que estava escrito; o botão "Limpar" da barra recomeça do zero. Sem
+// armazenamento (janela anônima, cota cheia com imagens grandes), começa vazio.
+const STORAGE_KEY = 'versaedit-playground:content'
+function readSavedContent(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+function saveContent(html: string): void {
+  try {
+    if (html) localStorage.setItem(STORAGE_KEY, html)
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // sem espaço ou sem armazenamento: o texto só não volta ao recarregar
+  }
+}
 
 // Só para exibir: imagens embutidas (base64) aparecem abreviadas, com o tamanho
 const shortenDataUris = (html: string) =>
@@ -129,7 +149,9 @@ const injectContentCss = () => {
 function App() {
   const [locale, setLocale] = useState<VersaEditLocale>('en')
   const T = TEXT[locale]
-  const [html, setHtml] = useState('')
+  // Conteúdo guardado: lido uma vez, na abertura da página
+  const [initialContent] = useState(readSavedContent)
+  const [html, setHtml] = useState(initialContent)
   const [saved, setSaved] = useState<string | null>(null)
   // Conteúdo inicial do segundo editor, no idioma de quando ele foi aberto: trocar
   // o idioma depois não recarrega o editor (o que apagaria o que foi digitado)
@@ -150,6 +172,7 @@ function App() {
   const onChange = useCallback(
     (value: string) => {
       setHtml(value)
+      saveContent(value)
       log(`onChange (${value.length})`)
     },
     [log],
@@ -201,6 +224,7 @@ function App() {
       <VersaEdit
         ref={editorRef}
         showDictation={false}
+        initialContent={initialContent}
         onChange={onChange}
         onFocus={() => log('onFocus')}
         onBlur={() => log('onBlur')}
@@ -242,6 +266,7 @@ function App() {
             if (!editor) return
             editor.setHTML(sample)
             setHtml(editor.getHTML())
+            saveContent(editor.getHTML())
             log(`setHTML (${sample.length})`)
           }}
           events={events}
