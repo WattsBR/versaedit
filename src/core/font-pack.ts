@@ -123,7 +123,11 @@ export interface CustomFont {
 }
 
 const cssString = (value: string) =>
-  `"${value.replace(/[\\"]/g, (c) => `\\${c}`).replace(/[\n\r\f]/g, ' ')}"`
+  `"${value
+    .replace(/[\\"]/g, (c) => `\\${c}`)
+    .replace(/[\n\r\f]/g, ' ')
+    // Num <style> escrito no servidor, "</style>" fecharia o elemento
+    .replace(/</g, '\\3c ')}"`
 const FONT_FORMATS: Record<string, string> = {
   woff2: 'woff2',
   woff: 'woff',

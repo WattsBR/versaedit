@@ -283,6 +283,13 @@ A formatação fica em atributos `style` dentro do conteúdo, então a CSP preci
 ou exibem. _Verificado:_ aba "Strict CSP" de `examples/vite-react`: sem elemento `<style>`, e a
 barra recebe o estilo do arquivo importado (o próprio exemplo não envia um cabeçalho de CSP).
 
+**Fontes e CSP.** `fontPack="google"` e `loadGoogleFonts` precisam de `style-src
+https://fonts.googleapis.com` e `font-src https://fonts.gstatic.com`, no editor e na página
+publicada. `customFonts` acrescenta o próprio elemento `<style>` com as regras `@font-face`, mesmo
+com `injectStyles={false}`, e precisa da origem dos arquivos em `font-src`. Com uma CSP que bloqueia
+estilos em linha, não use `customFonts`: ponha as regras `@font-face` na sua folha de estilo e liste
+as fontes em `fontFamilies`.
+
 ## Exibir o conteúdo salvo
 
 ```tsx

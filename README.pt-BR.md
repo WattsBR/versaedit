@@ -79,7 +79,7 @@ O `initialContent` é carregado (e sanitizado) quando muda; o editor ignora o ec
 | `objectMargin`                                       | `{ text, outer, top, bottom }`                      | `16, 0, 4, 12`                    | Espaço em torno de imagens e caixas de texto, por lado, em px ([Margem dos objetos](#margem-dos-objetos)).                      |
 | `accentColor`                                        | `string`                                            | `#2563eb`                         | Contorno de seleção, caixas de texto, alças.                                                                                    |
 | `fontFamily` / `headingFontFamily`                   | `string`                                            | fonte do sistema                  | Fonte do texto e dos títulos.                                                                                                   |
-| `fontFamilies` / `fontSizes`                         | listas                                              | padrões                           | Menu de fontes (`{ label, value }`) e tamanhos (pt).                                                                            |
+| `fontFamilies` / `fontSizes`                         | listas                                              | padrões                           | Menu de fontes (`{ label, value, group? }`) e tamanhos (pt).                                                                            |
 | `colorPalette` / `highlightColors`                   | `string[]`                                          | padrões                           | Cores do texto/papel e do marca-texto (`'transparent'` = sem cor).                                                              |
 | `loadGoogleFonts`                                    | `string[]`                                          | —                                 | Famílias a carregar do Google Fonts (desligado por padrão).                                                                     |
 | `fontPack`                                           | `'google'`                                          | —                                 | Pacote de 25 fontes livres do Google Fonts no menu, em grupos (desligado por padrão). Veja [Fontes](#fontes).                   |
@@ -88,7 +88,7 @@ O `initialContent` é carregado (e sanitizado) quando muda; o editor ignora o ec
 | `showFileButtons`                                    | `boolean`                                           | `true`                            | Botões Salvar/Abrir arquivo.                                                                                                    |
 | `showDictation` / `speechLang` / `speechRecognition` | —                                                   | `true` / do locale / do navegador | Ditado (abaixo).                                                                                                                |
 | `pasteImages`                                        | `boolean`                                           | `true`                            | Mantém imagens na colagem (ver Segurança).                                                                                      |
-| `pasteSpacing`                                       | `'remove' \| 'preserve'`                            | `'remove'`                        | Colar do Word: mantém espaçamento, recuos, linhas em branco e listas ([detalhes](#colar-do-word)).                              |
+| `pasteSpacing`                                       | `'remove' \| 'preserve'`                            | `'remove'`                        | Colar: mantém o espaçamento; do Word, também recuos, linhas em branco e listas ([detalhes](#colar-do-word)).                              |
 | `allowExternalMedia`                                 | `boolean`                                           | `false`                           | Deixa `<audio>`/`<video>` do conteúdo carregarem dentro do editor.                                                              |
 | `scrollable`                                         | `boolean`                                           | `true`                            | A área de edição rola quando o conteúdo passa da altura. `false`: o que passa fica escondido, como num bloco de altura fixa.    |
 | `truncateOnOverflow`                                 | `boolean`                                           | `false`                           | Corta o que passar da altura do editor.                                                                                         |
@@ -319,7 +319,9 @@ elas redimensionam a área de edição com o mouse, o dedo ou as setas (com a al
 
 ### Fontes
 
-O menu só mostra fontes que aparecem iguais no editor e na página publicada, em três camadas:
+O menu de fontes tem três camadas. As do pacote e as próprias aparecem iguais em qualquer aparelho quando a página publicada as carrega; as do sistema dependem do aparelho de quem lê (o Android, por exemplo, troca algumas por uma parecida).
+
+O texto já escrito com uma fonte que saiu do menu não muda.
 
 1. **Sistema (padrão):** Padrão do sistema, Arial, Courier New, Georgia, Tahoma, Times New Roman, Trebuchet MS e Verdana.
 2. **Pacote do Google Fonts** (`fontPack="google"`): 25 fontes livres (OFL) em grupos — sem serifa, com serifa, títulos, manuscritas e código. O editor carrega o pacote por um único endereço; o navegador só baixa a fonte usada. Se o Google não responder, o pacote sai do menu. Ligado, o editor acessa o Google: avise na política de privacidade.
@@ -328,14 +330,25 @@ O menu só mostra fontes que aparecem iguais no editor e na página publicada, e
 Na página publicada, carregue as mesmas fontes:
 
 ```tsx
-import { customFontsCss, googleFontsUrlFor } from 'versaedit'
+import { customFontsCss, googleFontsUrlFor, type CustomFont } from 'versaedit'
 
-const marca = [{ family: 'Marca Sans', sources: [{ url: '/fontes/marca.woff2' }, { url: '/fontes/marca-bold.woff2', weight: 700 }] }]
+const marca: CustomFont[] = [
+  {
+    family: 'Marca Sans',
+    sources: [{ url: '/fontes/marca.woff2' }, { url: '/fontes/marca-bold.woff2', weight: 700 }],
+  },
+]
 
-// Só as fontes do pacote usadas no texto (null quando nenhuma: nenhum acesso ao Google)
-const href = googleFontsUrlFor(html, [fontFamily])
-{href && <link rel="stylesheet" href={href} />}
-<style>{customFontsCss(marca)}</style>
+export function PublishedFonts({ html, fontFamily }: { html: string; fontFamily?: string }) {
+  // Só as fontes do pacote usadas no texto (null quando nenhuma: nenhum acesso ao Google)
+  const href = googleFontsUrlFor(html, [fontFamily])
+  return (
+    <>
+      {href && <link rel="stylesheet" href={href} />}
+      <style>{customFontsCss(marca)}</style>
+    </>
+  )
+}
 ```
 
 `GOOGLE_FONT_PACK` traz a lista do pacote, para montar um menu próprio com `fontFamilies`.
@@ -366,8 +379,9 @@ espaço entre parágrafos, entrelinha, recuos e linhas em branco são descartado
 - Documentos salvos mantêm esse espaçamento ao serem reabertos, qualquer que seja `pasteSpacing`:
   a opção só decide o que acontece na colagem. É CSS inline comum, mostrado igual no site, com ou
   sem o [Layout Mirror](#layout-mirror). "Limpar formatação" o remove dos parágrafos selecionados.
-- Só o HTML do Microsoft Word é afetado; colar de páginas da web e de outras origens funciona como
-  antes. Veja em [Limitações conhecidas](#limitações-conhecidas) o que ainda difere do Word.
+- Colar de outras origens (páginas da web, chats, Google Docs) mantém o espaço antes e depois e a
+  entrelinha de cada bloco; sem nenhum, vale o padrão de página: 12 pt depois de parágrafos e
+  títulos, entrelinha 1,5 nos parágrafos. Veja em [Limitações conhecidas](#limitações-conhecidas) o que ainda difere do Word.
 
 ## Exemplos e guias
 
@@ -381,6 +395,7 @@ espaço entre parágrafos, entrelinha, recuos e linhas em branco são descartado
 - [`examples/nextjs`](examples/nextjs): Next.js 16 App Router com renderização no servidor.
 - Playground (`npm run dev`): a engrenagem no fim da barra muda as props ao vivo; **Ver HTML →
   Ferramentas do playground** carrega conteúdos de exemplo e mostra os eventos e o JSX equivalente.
+  Ele guarda o texto neste navegador (`localStorage`); Limpar recomeça do zero.
 
 Os três exemplos rodam no CI com o pacote gerado (`npm pack`), instalado fora do repositório.
 
@@ -474,6 +489,9 @@ lado a lado, como antes; nada mais muda.
   como lista aninhada numerada 1, 2; os marcadores gráficos do Word viram o disco e o círculo do
   navegador; e o texto colado usa uma única fonte da lista de fontes do editor (a primeira
   encontrada no documento). A colagem não é coberta por testes automáticos no Firefox.
+- Uma seleção por vez: selecionar vários trechos com Ctrl não é possível.
+- `customFonts` acrescenta um elemento `<style>` mesmo com `injectStyles={false}`: veja
+  [Content Security Policy](docs/integration.pt-BR.md#content-security-policy).
 - Só exporta HTML (sem JSON nem Markdown).
 - WebKit (Safari), com `truncateOnOverflow` e a área de edição redimensionada: os espaços
   digitados depois do limite de conteúdo podem ser gravados com uma mistura diferente de espaços e

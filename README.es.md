@@ -81,7 +81,7 @@ export function PostEditor({
 | `objectMargin`                                       | `{ text, outer, top, bottom }`                      | `16, 0, 4, 12`              | Espacio alrededor de imágenes y cuadros de texto, por lado, en px ([Margen de los objetos](#margen-de-los-objetos)).                 |
 | `accentColor`                                        | `string`                                            | `#2563eb`                   | Contornos de selección, cuadros de texto, controladores.                                                                             |
 | `fontFamily` / `headingFontFamily`                   | `string`                                            | fuente del sistema          | Fuentes del texto y de los títulos.                                                                                                  |
-| `fontFamilies` / `fontSizes`                         | arrays                                              | predeterminados             | Menú de fuentes (`{ label, value }`) y tamaños (pt).                                                                                 |
+| `fontFamilies` / `fontSizes`                         | arrays                                              | predeterminados             | Menú de fuentes (`{ label, value, group? }`) y tamaños (pt).                                                                                 |
 | `colorPalette` / `highlightColors`                   | `string[]`                                          | predeterminados             | Colores de texto/papel y del resaltador (`'transparent'` = ninguno).                                                                 |
 | `loadGoogleFonts`                                    | `string[]`                                          | —                           | Familias que se cargan desde Google Fonts (desactivado por defecto).                                                                 |
 | `fontPack`                                           | `'google'`                                          | —                           | Paquete de 25 fuentes libres de Google Fonts en el menú, por grupos (desactivado por defecto). Ver [Fuentes](#fuentes).              |
@@ -90,7 +90,7 @@ export function PostEditor({
 | `showFileButtons`                                    | `boolean`                                           | `true`                      | Botones Guardar/Abrir archivo.                                                                                                       |
 | `showDictation` / `speechLang` / `speechRecognition` | —                                                   | `true` / locale / navegador | Dictado (ver abajo).                                                                                                                 |
 | `pasteImages`                                        | `boolean`                                           | `true`                      | Conserva las imágenes al pegar (ver Seguridad).                                                                                      |
-| `pasteSpacing`                                       | `'remove' \| 'preserve'`                            | `'remove'`                  | Pegar desde Word: conserva espaciado, sangrías, líneas en blanco y listas ([detalles](#pegar-desde-word)).                           |
+| `pasteSpacing`                                       | `'remove' \| 'preserve'`                            | `'remove'`                  | Pegar: conserva el espaciado; desde Word, también sangrías, líneas en blanco y listas ([detalles](#pegar-desde-word)).                           |
 | `allowExternalMedia`                                 | `boolean`                                           | `false`                     | Permite que `<audio>`/`<video>` del contenido cargado se carguen dentro del editor.                                                  |
 | `scrollable`                                         | `boolean`                                           | `true`                      | El área de edición se desplaza cuando el contenido es más alto. `false`: lo que sobra se oculta, como un bloque de altura fija.      |
 | `truncateOnOverflow`                                 | `boolean`                                           | `false`                     | Recorta el contenido que supera la altura del editor.                                                                                |
@@ -324,7 +324,9 @@ controlador enfocado; Shift: 1 px). `sizeControls` agrega campos de ancho y alto
 
 ### Fuentes
 
-El menú solo muestra fuentes que se ven igual en el editor y en la página publicada, en tres capas:
+El menú de fuentes tiene tres capas. Las del paquete y las propias se ven igual en cualquier dispositivo cuando la página publicada las carga; las del sistema dependen del dispositivo de quien lee (Android, por ejemplo, cambia algunas por una parecida).
+
+El texto ya escrito con una fuente que salió del menú no cambia.
 
 1. **Sistema (por defecto):** Predeterminada del sistema, Arial, Courier New, Georgia, Tahoma, Times New Roman, Trebuchet MS y Verdana.
 2. **Paquete de Google Fonts** (`fontPack="google"`): 25 fuentes libres (OFL) por grupos — sin serifa, con serifa, titulares, caligráficas y monoespaciadas. El editor carga el paquete con una sola dirección; el navegador solo descarga las fuentes usadas. Si Google no responde, el paquete sale del menú. Activado, el editor accede a Google: indíquelo en su política de privacidad.
@@ -333,14 +335,25 @@ El menú solo muestra fuentes que se ven igual en el editor y en la página publ
 En la página publicada, cargue las mismas fuentes:
 
 ```tsx
-import { customFontsCss, googleFontsUrlFor } from 'versaedit'
+import { customFontsCss, googleFontsUrlFor, type CustomFont } from 'versaedit'
 
-const marca = [{ family: 'Marca Sans', sources: [{ url: '/fuentes/marca.woff2' }, { url: '/fuentes/marca-bold.woff2', weight: 700 }] }]
+const marca: CustomFont[] = [
+  {
+    family: 'Marca Sans',
+    sources: [{ url: '/fuentes/marca.woff2' }, { url: '/fuentes/marca-bold.woff2', weight: 700 }],
+  },
+]
 
-// Solo las fuentes del paquete usadas en el texto (null si ninguna: sin acceso a Google)
-const href = googleFontsUrlFor(html, [fontFamily])
-{href && <link rel="stylesheet" href={href} />}
-<style>{customFontsCss(marca)}</style>
+export function PublishedFonts({ html, fontFamily }: { html: string; fontFamily?: string }) {
+  // Solo las fuentes del paquete usadas en el texto (null si ninguna: sin acceso a Google)
+  const href = googleFontsUrlFor(html, [fontFamily])
+  return (
+    <>
+      {href && <link rel="stylesheet" href={href} />}
+      <style>{customFontsCss(marca)}</style>
+    </>
+  )
+}
 ```
 
 `GOOGLE_FONT_PACK` exporta la lista del paquete, para armar un menú propio con `fontFamilies`.
@@ -373,8 +386,9 @@ HTML:
 - Los documentos guardados conservan este espaciado al reabrirse, sea cual sea `pasteSpacing`: la
   opción solo decide lo que ocurre al pegar. Es CSS en línea común, mostrado igual en el sitio, con o
   sin [Layout Mirror](#layout-mirror). "Borrar formato" lo quita de los párrafos seleccionados.
-- Solo afecta al HTML de Microsoft Word; pegar desde páginas web y otros orígenes funciona como
-  antes. Vea en [Limitaciones conocidas](#limitaciones-conocidas) lo que aún difiere de Word.
+- Pegar desde otros orígenes (páginas web, chats, Google Docs) conserva el espacio antes y después y
+  el interlineado de cada bloque; si no hay ninguno, se usa el de una página web: 12 pt después de
+  párrafos y títulos, interlineado 1,5 en los párrafos. Vea en [Limitaciones conocidas](#limitaciones-conocidas) lo que aún difiere de Word.
 
 ## Ejemplos y guías
 
@@ -388,7 +402,7 @@ HTML:
 - [`examples/nextjs`](examples/nextjs): Next.js 16 App Router con renderizado en el servidor.
 - Playground (`npm run dev`): el engranaje al final de la barra cambia las props en vivo; **Ver HTML →
   Herramientas del playground** carga contenido de ejemplo y muestra los eventos y el JSX
-  equivalente.
+  equivalente. Guarda el texto en este navegador (`localStorage`); Limpiar empieza de cero.
 
 Los tres ejemplos se ejecutan en CI con el paquete empaquetado (`npm pack`), instalado fuera del
 repositorio.
@@ -488,6 +502,9 @@ quedan uno al lado del otro, como antes; nada más cambia.
   disco y el círculo del navegador; y el texto pegado usa una sola fuente de la lista de fuentes del
   editor (la primera encontrada en el documento). El pegado no está cubierto por pruebas
   automáticas en Firefox.
+- Una selección a la vez: no se pueden seleccionar varios fragmentos con Ctrl.
+- `customFonts` añade un elemento `<style>` incluso con `injectStyles={false}`: vea
+  [Content Security Policy](docs/integration.md#content-security-policy) (en inglés).
 - Solo exporta HTML (sin JSON ni Markdown).
 - WebKit (Safari), con `truncateOnOverflow` y el área de edición redimensionada: los espacios
   escritos después del límite de contenido pueden guardarse con una mezcla distinta de espacios y

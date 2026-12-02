@@ -104,8 +104,10 @@ export const CONTENT = {
     },
     features: [
       'Text formatting, fonts and sizes, text and highlight colors, paper color, headings, quotes, lists, indentation, links and horizontal rules.',
+      'Font menu in groups: system fonts, an optional pack of 25 free Google Fonts and your own font files, with helpers that load on the published page only the fonts it uses.',
+      'Format painter: copies the formatting of one piece of text to others, once or until Esc.',
       'Images (with an optional upload callback) and text boxes that can be moved, resized and floated, with adjustable margins around them.',
-      'Pasting from web pages and Word: tables keep their structure, and Word paragraph spacing can be kept as in the original document.',
+      'Pasting from web pages and Word: tables keep their structure, and paragraph spacing can be kept, as in the original document.',
       'Optional Layout Mirror: published content keeps the same layout seen while editing.',
       'Its own undo and redo history, keyboard shortcuts and a keyboard-navigable toolbar (WAI-ARIA).',
       'Dictation with spoken punctuation, using the speech recognition of Chrome, Edge and Safari.',
@@ -157,6 +159,7 @@ export const CONTENT = {
       'After the highlighter or a custom color, bold is saved as <code>&lt;span style="font-weight: bold"&gt;</code> instead of <code>&lt;b&gt;</code> (it displays the same).',
       'Text flows around a floated image or text box on one side only (a CSS float limitation).',
       'Pasting from Microsoft Word is supported and covered by automated tests with HTML samples; compatibility with a range of real documents has not yet been validated systematically.',
+      'One selection at a time: selecting several pieces of text with Ctrl is not supported.',
       'Output is HTML only, with no JSON or Markdown export.',
     ],
     seeAlso: [
@@ -208,7 +211,8 @@ export const CONTENT = {
       privacy: [
         'This page sets no cookies, has no analytics and makes no requests to other servers.',
         'The public <a href="/playground/">Playground</a> loads its fonts from Google Fonts, so your browser contacts Google when you open it; dictation, when used, sends audio to your browser vendor (Google, Microsoft or Apple).',
-        'The VersaEdit package itself makes no requests to third parties unless the <code>loadGoogleFonts</code> option is enabled.',
+        'The Playground keeps the text you type in your own browser (<code>localStorage</code>) so that it survives a reload; the Clear button on the toolbar deletes it.',
+        'The VersaEdit package itself makes no requests to third parties unless the <code>loadGoogleFonts</code> or <code>fontPack</code> option is enabled, or <code>customFonts</code> points to files on another server. Images and media in the content, and dictation, may also contact other servers.',
       ],
       about: 'About VersaEdit',
       security: 'Security policy',
@@ -273,8 +277,10 @@ export const CONTENT = {
     },
     features: [
       'Formatação de texto, fontes e tamanhos, cores do texto e do marca-texto, cor do papel, títulos, citações, listas, recuo, links e linhas horizontais.',
+      'Menu de fontes em grupos: fontes do sistema, um pacote opcional de 25 fontes livres do Google Fonts e os seus próprios arquivos de fonte, com funções que carregam na página publicada só as fontes usadas.',
+      'Pincel de formatação: copia a formatação de um trecho para outros, uma vez ou até Esc.',
       'Imagens (com envio opcional por callback) e caixas de texto que podem ser movidas, redimensionadas e posicionadas ao lado do texto, com margens ajustáveis ao redor.',
-      'Colagem de páginas da web e do Word: tabelas mantêm a estrutura, e o espaçamento entre parágrafos do Word pode ser mantido como no documento original.',
+      'Colagem de páginas da web e do Word: tabelas mantêm a estrutura, e o espaçamento entre parágrafos pode ser mantido, como no documento original.',
       'Layout Mirror opcional: o conteúdo publicado mantém o mesmo layout visto durante a edição.',
       'Histórico próprio de desfazer e refazer, atalhos de teclado e barra de ferramentas navegável pelo teclado (WAI-ARIA).',
       'Ditado com pontuação falada, usando o reconhecimento de voz do Chrome, do Edge e do Safari.',
@@ -326,6 +332,7 @@ export const CONTENT = {
       'Depois do marca-texto ou de uma cor personalizada, o negrito é gravado como <code>&lt;span style="font-weight: bold"&gt;</code> em vez de <code>&lt;b&gt;</code> (a aparência é a mesma).',
       'O texto contorna uma imagem ou caixa de texto flutuante de um lado só (limitação do float do CSS).',
       'A colagem de conteúdo do Microsoft Word é suportada e tem testes automatizados com amostras de HTML; a compatibilidade com diferentes documentos reais ainda não foi validada sistematicamente.',
+      'Uma seleção por vez: selecionar vários trechos com Ctrl não é possível.',
       'Exporta apenas HTML, sem JSON nem Markdown.',
     ],
     seeAlso: [
@@ -381,7 +388,8 @@ export const CONTENT = {
       privacy: [
         'Esta página não usa cookies, não tem análise de acesso e não faz requisições a outros servidores.',
         'O <a href="/playground/">Playground</a> público carrega as fontes do Google Fonts, então o seu navegador contata o Google ao abri-lo; o ditado, quando usado, envia o áudio ao fabricante do navegador (Google, Microsoft ou Apple).',
-        'O pacote VersaEdit em si não faz requisições a terceiros, a menos que a opção <code>loadGoogleFonts</code> seja ativada.',
+        'O Playground guarda o texto digitado no seu próprio navegador (<code>localStorage</code>), para ele voltar ao recarregar; o botão Limpar da barra o apaga.',
+        'O pacote VersaEdit em si não faz requisições a terceiros, a menos que a opção <code>loadGoogleFonts</code> ou <code>fontPack</code> seja ativada, ou que <code>customFonts</code> aponte para arquivos em outro servidor. Imagens e mídias do conteúdo, e o ditado, também podem acessar outros servidores.',
       ],
       about: 'Sobre o VersaEdit',
       security: 'Política de segurança',
@@ -445,8 +453,10 @@ export const CONTENT = {
     },
     features: [
       'Formato de texto, fuentes y tamaños, colores de texto y de resaltado, color del papel, títulos, citas, listas, sangría, enlaces y líneas horizontales.',
+      'Menú de fuentes por grupos: fuentes del sistema, un paquete opcional de 25 fuentes libres de Google Fonts y sus propios archivos de fuente, con funciones que cargan en la página publicada solo las fuentes usadas.',
+      'Copiar formato: lleva el formato de un texto a otros, una vez o hasta pulsar Esc.',
       'Imágenes (con carga opcional mediante callback) y cuadros de texto que se pueden mover, redimensionar y hacer flotar junto al texto, con márgenes ajustables a su alrededor.',
-      'Pegado desde páginas web y Word: las tablas conservan su estructura y el espaciado entre párrafos de Word puede mantenerse como en el documento original.',
+      'Pegado desde páginas web y Word: las tablas conservan su estructura y el espaciado entre párrafos puede mantenerse, como en el documento original.',
       'Layout Mirror opcional: el contenido publicado conserva el mismo diseño que se ve durante la edición.',
       'Historial propio de deshacer y rehacer, atajos de teclado y una barra de herramientas navegable con el teclado (WAI-ARIA).',
       'Dictado con puntuación hablada, mediante el reconocimiento de voz de Chrome, Edge y Safari.',
@@ -498,6 +508,7 @@ export const CONTENT = {
       'Después del resaltador o de un color personalizado, la negrita se guarda como <code>&lt;span style="font-weight: bold"&gt;</code> en lugar de <code>&lt;b&gt;</code> (el aspecto es el mismo).',
       'El texto rodea una imagen o un cuadro de texto flotante solo por un lado (limitación del float de CSS).',
       'El pegado de contenido desde Microsoft Word es compatible y cuenta con pruebas automatizadas con muestras de HTML; la compatibilidad con distintos documentos reales aún no se ha validado de forma sistemática.',
+      'Una selección a la vez: no se pueden seleccionar varios fragmentos con Ctrl.',
       'Solo exporta HTML, sin JSON ni Markdown.',
     ],
     seeAlso: [
@@ -549,7 +560,8 @@ export const CONTENT = {
       privacy: [
         'Esta página no usa cookies, no tiene analítica y no hace solicitudes a otros servidores.',
         'El <a href="/playground/">Playground</a> público carga sus fuentes desde Google Fonts, por lo que su navegador se conecta con Google al abrirlo; el dictado, cuando se usa, envía el audio al fabricante del navegador (Google, Microsoft o Apple).',
-        'El paquete VersaEdit en sí no hace solicitudes a terceros, salvo que se active la opción <code>loadGoogleFonts</code>.',
+        'El Playground guarda el texto que escribe en su propio navegador (<code>localStorage</code>), para que vuelva al recargar; el botón Limpiar de la barra lo borra.',
+        'El paquete VersaEdit en sí no hace solicitudes a terceros, salvo que se active la opción <code>loadGoogleFonts</code> o <code>fontPack</code>, o que <code>customFonts</code> apunte a archivos en otro servidor. Las imágenes y los medios del contenido, y el dictado, también pueden acceder a otros servidores.',
       ],
       about: 'Acerca de VersaEdit',
       security: 'Política de seguridad',

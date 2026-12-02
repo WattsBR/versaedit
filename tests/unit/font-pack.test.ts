@@ -115,6 +115,13 @@ describe('camada 3: fontes próprias', () => {
       '"Marca Sans", Georgia, serif',
     )
   })
+  it('"</style>" no nome ou no endereço não fecha o elemento <style>', () => {
+    const css = customFontsCss([
+      { family: 'X</style><script>', sources: [{ url: 'a.woff2?</style>' }] },
+    ])
+    expect(css).not.toContain('<')
+    expect(css).toContain('font-family:"X\\3c /style>')
+  })
   it('valores hostis não escapam do CSS', () => {
     const css = customFontsCss([
       {

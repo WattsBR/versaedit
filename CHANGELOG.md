@@ -18,8 +18,8 @@ by the internal stabilization batches.
   paragraph's alignment, space before and after, line height and first-line indent. One undo step
   per application. Core API: `startFormatPainter(sticky)`, `stopFormatPainter()`,
   `formatPainterMode()` and the `onFormatPainter` callback.
-- **Fonts in three layers**, listing only fonts that look the same in the editor and on the
-  published page:
+- **Fonts in three layers** (system, Google Fonts pack, your own files), with helpers to load the
+  same fonts on the published page:
   - `fontPack="google"` (off by default): 25 free (OFL) Google Fonts in groups (sans serif, serif,
     display, handwriting, code), loaded with a single stylesheet; if Google does not respond, the
     pack leaves the menu. `googleFontsUrlFor(html, alsoUse?)` returns, for the published page, a
@@ -62,6 +62,14 @@ by the internal stabilization batches.
   size requested by `setSize` while hidden.
 - Resize handles (editing area, images and text boxes) capture the pointer and use the release
   point, so the final size in Safari/WebKit no longer falls short.
+
+### Site, playground and tooling
+
+- The playground keeps the main editor's text in the browser (`localStorage`) across reloads; Clear
+  starts over. It now uses the Google Fonts pack.
+- Site home page, READMEs and integration guides updated for this version: fonts, format painter,
+  pasting from other sources, fonts and CSP, privacy (requests made by `fontPack` and
+  `customFonts`) and limitations.
 
 ## [0.5.0-beta.3] - 2026-11-23
 

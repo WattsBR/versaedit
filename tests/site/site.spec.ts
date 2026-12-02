@@ -173,7 +173,7 @@ test('sem busca, versão publicada com link para o npm, instalação da beta', a
     const install = page.locator('#installation ~ .code-block').first()
     await expect(install.locator('code')).toHaveText('npm install versaedit@beta')
     await expect(install.locator('.code-label')).toHaveText(l.install)
-    await expect(page.locator('footer .privacy li')).toHaveCount(3)
+    await expect(page.locator('footer .privacy li')).toHaveCount(4)
   }
 })
 

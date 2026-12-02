@@ -282,6 +282,13 @@ Formatting is stored in `style` attributes inside the content, so the CSP must a
 it. _Verified:_ "Strict CSP" tab of `examples/vite-react`: no `<style>` element, and the toolbar is
 styled by the imported file (the example itself does not send a CSP header).
 
+**Fonts and CSP.** `fontPack="google"` and `loadGoogleFonts` need `style-src
+https://fonts.googleapis.com` and `font-src https://fonts.gstatic.com`, in the editor and on the
+published page. `customFonts` adds its own `<style>` element with the `@font-face` rules, even with
+`injectStyles={false}`, and needs the files' origin in `font-src`. With a CSP that blocks inline
+styles, do not use `customFonts`: put the `@font-face` rules in your own stylesheet and list the
+fonts in `fontFamilies`.
+
 ## Displaying saved content
 
 ```tsx

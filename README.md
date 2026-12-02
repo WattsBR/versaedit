@@ -79,7 +79,7 @@ export function PostEditor({
 | `objectMargin`                                       | `{ text, outer, top, bottom }`                      | `16, 0, 4, 12`            | Space around images and text boxes, per side, in px ([Object margin](#object-margin)).                                |
 | `accentColor`                                        | `string`                                            | `#2563eb`                 | Selection outlines, text boxes, handles.                                                                              |
 | `fontFamily` / `headingFontFamily`                   | `string`                                            | system font               | Text and heading fonts.                                                                                               |
-| `fontFamilies` / `fontSizes`                         | arrays                                              | defaults                  | Font menu (`{ label, value }`) and sizes (pt).                                                                        |
+| `fontFamilies` / `fontSizes`                         | arrays                                              | defaults                  | Font menu (`{ label, value, group? }`) and sizes (pt).                                                                        |
 | `colorPalette` / `highlightColors`                   | `string[]`                                          | defaults                  | Text/paper colors and highlighter colors (`'transparent'` = none).                                                    |
 | `loadGoogleFonts`                                    | `string[]`                                          | —                         | Families to load from Google Fonts (off by default).                                                                  |
 | `fontPack`                                           | `'google'`                                          | —                         | Menu pack of 25 free Google Fonts, in groups (off by default). See [Fonts](#fonts).                                   |
@@ -88,7 +88,7 @@ export function PostEditor({
 | `showFileButtons`                                    | `boolean`                                           | `true`                    | Save/Open file buttons.                                                                                               |
 | `showDictation` / `speechLang` / `speechRecognition` | —                                                   | `true` / locale / browser | Dictation (see below).                                                                                                |
 | `pasteImages`                                        | `boolean`                                           | `true`                    | Keep images when pasting (see Security).                                                                              |
-| `pasteSpacing`                                       | `'remove' \| 'preserve'`                            | `'remove'`                | Pasting from Word: keep its spacing, indents, blank lines and lists ([details](#pasting-from-word)).                  |
+| `pasteSpacing`                                       | `'remove' \| 'preserve'`                            | `'remove'`                | Pasting: keep the spacing; from Word, also indents, blank lines and lists ([details](#pasting-from-word)).                  |
 | `allowExternalMedia`                                 | `boolean`                                           | `false`                   | Let `<audio>`/`<video>` in loaded content load inside the editor.                                                     |
 | `scrollable`                                         | `boolean`                                           | `true`                    | The editing area scrolls when content is taller. `false`: extra content is hidden, like a fixed-height block.         |
 | `truncateOnOverflow`                                 | `boolean`                                           | `false`                   | Cut content that exceeds the editor height.                                                                           |
@@ -313,7 +313,9 @@ Shift: 1 px). `sizeControls` adds width and height fields below the area.
 
 ### Fonts
 
-The menu only lists fonts that look the same in the editor and on the published page, in three layers:
+The font menu has three layers. Pack and custom fonts look the same on every device once the published page loads them; system fonts depend on the reader's device (Android, for example, replaces some with a similar one).
+
+Text already written with a font that is no longer in the menu is unchanged.
 
 1. **System (default):** System default, Arial, Courier New, Georgia, Tahoma, Times New Roman, Trebuchet MS and Verdana.
 2. **Google Fonts pack** (`fontPack="google"`): 25 free (OFL) fonts in groups — sans serif, serif, display, handwriting and code. The editor loads the pack with a single URL; the browser only downloads the fonts in use. If Google does not respond, the pack leaves the menu. When on, the editor contacts Google: mention it in your privacy policy.
@@ -322,14 +324,25 @@ The menu only lists fonts that look the same in the editor and on the published 
 On the published page, load the same fonts:
 
 ```tsx
-import { customFontsCss, googleFontsUrlFor } from 'versaedit'
+import { customFontsCss, googleFontsUrlFor, type CustomFont } from 'versaedit'
 
-const brand = [{ family: 'Brand Sans', sources: [{ url: '/fonts/brand.woff2' }, { url: '/fonts/brand-bold.woff2', weight: 700 }] }]
+const brand: CustomFont[] = [
+  {
+    family: 'Brand Sans',
+    sources: [{ url: '/fonts/brand.woff2' }, { url: '/fonts/brand-bold.woff2', weight: 700 }],
+  },
+]
 
-// Only the pack fonts used in the text (null when none: no request to Google)
-const href = googleFontsUrlFor(html, [fontFamily])
-{href && <link rel="stylesheet" href={href} />}
-<style>{customFontsCss(brand)}</style>
+export function PublishedFonts({ html, fontFamily }: { html: string; fontFamily?: string }) {
+  // Only the pack fonts used in the text (null when none: no request to Google)
+  const href = googleFontsUrlFor(html, [fontFamily])
+  return (
+    <>
+      {href && <link rel="stylesheet" href={href} />}
+      <style>{customFontsCss(brand)}</style>
+    </>
+  )
+}
 ```
 
 `GOOGLE_FONT_PACK` exports the pack list, to build your own menu with `fontFamilies`.
@@ -359,8 +372,9 @@ paragraph and line spacing, indents and blank lines are dropped, as before. With
 - Saved documents keep this spacing when reopened, whatever `pasteSpacing` says: it only decides
   what happens when pasting. It is plain inline CSS, shown the same on your site, with or without
   [Layout Mirror](#layout-mirror). "Clear formatting" removes it from the selected paragraphs.
-- Only HTML from Microsoft Word is affected; pasting from web pages and other sources works as
-  before. See [Known limitations](#known-limitations) for what still differs from Word.
+- Pasting from other sources (web pages, chats, Google Docs) keeps the space before and after and
+  the line height of each block; when none comes, a web page default is used: 12 pt after paragraphs
+  and headings, line height 1.5 in paragraphs. See [Known limitations](#known-limitations) for what still differs from Word.
 
 ## Examples and guides
 
@@ -372,7 +386,8 @@ paragraph and line spacing, indents and blank lines are dropped, as before. With
   customized toolbar, strict CSP, display, external dictation).
 - [`examples/nextjs`](examples/nextjs): Next.js 16 App Router with server rendering.
 - Playground (`npm run dev`): the gear at the end of the toolbar changes props live; **Show HTML →
-  Playground tools** loads sample content, shows the events and the equivalent JSX.
+  Playground tools** loads sample content, shows the events and the equivalent JSX. It keeps your
+  text in this browser (`localStorage`); Clear starts over.
 
 All three examples run against the packed package (`npm pack`), installed outside the repository, in CI.
 
@@ -465,6 +480,9 @@ side, as before; nothing else changes.
   2; Word's bullet glyphs become the browser's disc and circle; and the pasted text uses a single
   font from the editor's font list (the first one found in the document). Pasting is not covered
   by automated tests in Firefox.
+- One selection at a time: selecting several pieces of text with Ctrl is not supported.
+- `customFonts` adds a `<style>` element even with `injectStyles={false}`: see
+  [Content Security Policy](docs/integration.md#content-security-policy).
 - Only HTML output (no JSON or Markdown export).
 - WebKit (Safari), with `truncateOnOverflow` and a resized editing area: spaces typed after the
   content limit may be saved as a different mix of spaces and `&nbsp;` than in an area that was
