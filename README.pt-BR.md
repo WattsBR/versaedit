@@ -82,6 +82,8 @@ O `initialContent` é carregado (e sanitizado) quando muda; o editor ignora o ec
 | `fontFamilies` / `fontSizes`                         | listas                                              | padrões                           | Menu de fontes (`{ label, value }`) e tamanhos (pt).                                                                            |
 | `colorPalette` / `highlightColors`                   | `string[]`                                          | padrões                           | Cores do texto/papel e do marca-texto (`'transparent'` = sem cor).                                                              |
 | `loadGoogleFonts`                                    | `string[]`                                          | —                                 | Famílias a carregar do Google Fonts (desligado por padrão).                                                                     |
+| `fontPack`                                           | `'google'`                                          | —                                 | Pacote de 25 fontes livres do Google Fonts no menu, em grupos (desligado por padrão). Veja [Fontes](#fontes).                   |
+| `customFonts`                                        | `CustomFont[]`                                      | —                                 | Fontes próprias (nome e arquivos), carregadas no editor e postas no menu. Veja [Fontes](#fontes).                               |
 | `toolbar`                                            | `ToolbarGroup[]`                                    | todos                             | Grupos da barra (abaixo). `[]` esconde a barra (com `settingsPanel`, fica só a engrenagem).                                     |
 | `showFileButtons`                                    | `boolean`                                           | `true`                            | Botões Salvar/Abrir arquivo.                                                                                                    |
 | `showDictation` / `speechLang` / `speechRecognition` | —                                                   | `true` / do locale / do navegador | Ditado (abaixo).                                                                                                                |
@@ -314,6 +316,29 @@ elas redimensionam a área de edição com o mouse, o dedo ou as setas (com a al
 - Sem React: `createFrameResizer({ frame, content, handles, limits, onResize })` coloca as alças em
   qualquer moldura, e `core.setContentLimit({ width, height })` mantém o limite de conteúdo no
   tamanho configurado.
+
+### Fontes
+
+O menu só mostra fontes que aparecem iguais no editor e na página publicada, em três camadas:
+
+1. **Sistema (padrão):** Padrão do sistema, Arial, Courier New, Georgia, Tahoma, Times New Roman, Trebuchet MS e Verdana.
+2. **Pacote do Google Fonts** (`fontPack="google"`): 25 fontes livres (OFL) em grupos — sem serifa, com serifa, títulos, manuscritas e código. O editor carrega o pacote por um único endereço; o navegador só baixa a fonte usada. Se o Google não responder, o pacote sai do menu. Ligado, o editor acessa o Google: avise na política de privacidade.
+3. **Fontes próprias** (`customFonts`): nome e arquivos (`.woff2` de preferência). A fonte cujo arquivo principal (o primeiro) não carregar sai do menu.
+
+Na página publicada, carregue as mesmas fontes:
+
+```tsx
+import { customFontsCss, googleFontsUrlFor } from 'versaedit'
+
+const marca = [{ family: 'Marca Sans', sources: [{ url: '/fontes/marca.woff2' }, { url: '/fontes/marca-bold.woff2', weight: 700 }] }]
+
+// Só as fontes do pacote usadas no texto (null quando nenhuma: nenhum acesso ao Google)
+const href = googleFontsUrlFor(html, [fontFamily])
+{href && <link rel="stylesheet" href={href} />}
+<style>{customFontsCss(marca)}</style>
+```
+
+`GOOGLE_FONT_PACK` traz a lista do pacote, para montar um menu próprio com `fontFamilies`.
 
 ### Colar do Word
 

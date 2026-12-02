@@ -84,6 +84,8 @@ export function PostEditor({
 | `fontFamilies` / `fontSizes`                         | arrays                                              | predeterminados             | Menú de fuentes (`{ label, value }`) y tamaños (pt).                                                                                 |
 | `colorPalette` / `highlightColors`                   | `string[]`                                          | predeterminados             | Colores de texto/papel y del resaltador (`'transparent'` = ninguno).                                                                 |
 | `loadGoogleFonts`                                    | `string[]`                                          | —                           | Familias que se cargan desde Google Fonts (desactivado por defecto).                                                                 |
+| `fontPack`                                           | `'google'`                                          | —                           | Paquete de 25 fuentes libres de Google Fonts en el menú, por grupos (desactivado por defecto). Ver [Fuentes](#fuentes).              |
+| `customFonts`                                        | `CustomFont[]`                                      | —                           | Fuentes propias (nombre y archivos), cargadas en el editor y añadidas al menú. Ver [Fuentes](#fuentes).                              |
 | `toolbar`                                            | `ToolbarGroup[]`                                    | todos                       | Grupos de la barra que se muestran (ver abajo). `[]` oculta la barra (con `settingsPanel`, queda solo el engranaje).                 |
 | `showFileButtons`                                    | `boolean`                                           | `true`                      | Botones Guardar/Abrir archivo.                                                                                                       |
 | `showDictation` / `speechLang` / `speechRecognition` | —                                                   | `true` / locale / navegador | Dictado (ver abajo).                                                                                                                 |
@@ -319,6 +321,29 @@ controlador enfocado; Shift: 1 px). `sizeControls` agrega campos de ancho y alto
 - Sin React: `createFrameResizer({ frame, content, handles, limits, onResize })` agrega los
   controladores a cualquier marco, y `core.setContentLimit({ width, height })` mantiene el límite de
   contenido en el tamaño configurado.
+
+### Fuentes
+
+El menú solo muestra fuentes que se ven igual en el editor y en la página publicada, en tres capas:
+
+1. **Sistema (por defecto):** Predeterminada del sistema, Arial, Courier New, Georgia, Tahoma, Times New Roman, Trebuchet MS y Verdana.
+2. **Paquete de Google Fonts** (`fontPack="google"`): 25 fuentes libres (OFL) por grupos — sin serifa, con serifa, titulares, caligráficas y monoespaciadas. El editor carga el paquete con una sola dirección; el navegador solo descarga las fuentes usadas. Si Google no responde, el paquete sale del menú. Activado, el editor accede a Google: indíquelo en su política de privacidad.
+3. **Fuentes propias** (`customFonts`): nombre y archivos (`.woff2` de preferencia). Una fuente cuyo archivo principal (el primero) no carga sale del menú.
+
+En la página publicada, cargue las mismas fuentes:
+
+```tsx
+import { customFontsCss, googleFontsUrlFor } from 'versaedit'
+
+const marca = [{ family: 'Marca Sans', sources: [{ url: '/fuentes/marca.woff2' }, { url: '/fuentes/marca-bold.woff2', weight: 700 }] }]
+
+// Solo las fuentes del paquete usadas en el texto (null si ninguna: sin acceso a Google)
+const href = googleFontsUrlFor(html, [fontFamily])
+{href && <link rel="stylesheet" href={href} />}
+<style>{customFontsCss(marca)}</style>
+```
+
+`GOOGLE_FONT_PACK` exporta la lista del paquete, para armar un menú propio con `fontFamilies`.
 
 ### Pegar desde Word
 

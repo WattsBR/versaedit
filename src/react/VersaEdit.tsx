@@ -43,6 +43,14 @@ import {
   type FrameResizer,
   type FrameSize,
 } from '../core/frame-resize'
+import {
+  customFontOptions,
+  customFontsCss,
+  customFontValue,
+  GOOGLE_FONT_PACK,
+  GOOGLE_FONT_PACK_URL,
+  type CustomFont,
+} from '../core/font-pack'
 import { injectStyles } from '../core/styles'
 import { ObjectToolbar } from './floating/ObjectToolbar'
 import { ResizeHandle } from './floating/ResizeHandle'
@@ -53,6 +61,13 @@ import { useBrowserSpeechRecognition } from './useBrowserSpeechRecognition'
 import { Toolbar, TOOLBAR_GROUPS, type ToolbarGroup, type ToolbarState } from './toolbar/Toolbar'
 
 const GOOGLE_FONTS_LINK_ID = 'versaedit-google-fonts'
+const GOOGLE_FONT_PACK_LINK_ID = 'versaedit-google-font-pack'
+// Opções do pacote para o menu (sem a especificação do Google)
+const GOOGLE_PACK_OPTIONS: FontFamilyOption[] = GOOGLE_FONT_PACK.map(({ label, value, group }) => ({
+  label,
+  value,
+  group,
+}))
 
 // No servidor (SSR) o useLayoutEffect não roda e o React 18 avisa; lá usa-se
 // useEffect (que também não roda). No navegador, nada muda.
@@ -202,6 +217,19 @@ export interface VersaEditProps {
   /** Famílias a carregar do Google Fonts (ex.: ['Inter', 'Fraunces:opsz,wght@9..144,400;9..144,700']) */
   loadGoogleFonts?: string[]
   /**
+   * Pacote de 25 fontes livres do Google Fonts no menu, depois de fontFamilies
+   * (desligado por padrão: ligado, o editor acessa o Google). Na página publicada,
+   * use googleFontsUrlFor(html) para carregar só as fontes usadas. Se o Google
+   * não responder, o pacote sai do menu.
+   */
+  fontPack?: 'google'
+  /**
+   * Fontes próprias (nome e arquivos): o editor carrega e põe no menu, no grupo
+   * "Fontes próprias". Na página publicada, use customFontsCss(customFonts).
+   * Uma fonte cujo arquivo não carregou sai do menu.
+   */
+  customFonts?: CustomFont[]
+  /**
    * Grupos de ferramentas da barra (padrão: todos), na ordem fixa da barra:
    * 'dictation', 'file', 'history', 'font', 'block', 'format', 'highlight',
    * 'color', 'align', 'list', 'indent', 'link', 'insert', 'textbox', 'clear'.
@@ -307,6 +335,8 @@ const VersaEdit = forwardRef<VersaEditHandle, VersaEditProps>(function VersaEdit
     colorPalette = DEFAULT_COLOR_PALETTE,
     highlightColors = DEFAULT_HIGHLIGHT_COLORS,
     loadGoogleFonts,
+    fontPack,
+    customFonts,
     showFileButtons = true,
     toolbar = TOOLBAR_GROUPS,
     injectStyles: shouldInjectStyles = true,
@@ -451,6 +481,92 @@ const VersaEdit = forwardRef<VersaEditHandle, VersaEditProps>(function VersaEdit
     }
   }, [patchToolbar, openLink])
 
+  // Pacote do Google Fonts (beta.4): um <link> para todos os editores da página.
+  // O navegador só baixa o arquivo de uma fonte quando ela é usada no texto.
+  const [packFailed, setPackFailed] = useState(false)
+  useEffect(() => {
+    if (fontPack !== 'google') return
+    let link = document.getElementById(GOOGLE_FONT_PACK_LINK_ID) as HTMLLinkElement | null
+    if (!link) {
+      link = document.createElement('link')
+      link.id = GOOGLE_FONT_PACK_LINK_ID
+      link.rel = 'stylesheet'
+      link.href = GOOGLE_FONT_PACK_URL
+      document.head.appendChild(link)
+    }
+    const current = link
+    const settle = (failed: boolean) => {
+      current.dataset.veState = failed ? 'failed' : 'ok'
+      setPackFailed(failed)
+    }
+    const state = current.dataset.veState
+    if (state) {
+      setPackFailed(state === 'failed')
+      return
+    }
+    const onLoad = () => settle(false)
+    const onError = () => settle(true)
+    current.addEventListener('load', onLoad)
+    current.addEventListener('error', onError)
+    return () => {
+      current.removeEventListener('load', onLoad)
+      current.removeEventListener('error', onError)
+    }
+  }, [fontPack])
+
+  // Fontes próprias (beta.4): o @font-face deste editor e a conferência de cada
+  // arquivo (a que não carregar sai do menu)
+  const customFontsKey = JSON.stringify(customFonts ?? [])
+  const customStyleId = `versaedit-custom-fonts-${useId().replace(/[^\w-]/g, '')}`
+  const [failedFonts, setFailedFonts] = useState<string[]>([])
+  useEffect(() => {
+    const fonts = JSON.parse(customFontsKey) as CustomFont[]
+    setFailedFonts([])
+    if (!fonts.length) return
+    const style = document.createElement('style')
+    style.id = customStyleId
+    style.textContent = customFontsCss(fonts)
+    document.head.appendChild(style)
+    let alive = true
+    // Confere o arquivo principal (o primeiro) de cada fonte: sem ele, o texto
+    // apareceria na fonte de reserva. Os outros pesos o navegador simula.
+    for (const font of fonts) {
+      const source = font.sources[0]
+      if (!font.family.trim() || !source?.url || typeof FontFace === 'undefined') continue
+      const value = customFontValue(font)
+      const failed = () => alive && setFailedFonts((list) => [...list, value])
+      try {
+        new FontFace(font.family.trim(), `url(${JSON.stringify(source.url)})`).load().catch(failed)
+      } catch {
+        failed()
+      }
+    }
+    return () => {
+      alive = false
+      style.remove()
+    }
+  }, [customFontsKey, customStyleId])
+
+  // Menu: as fontes do projeto, depois o pacote e as próprias, sem repetir
+  const fontFamiliesKey = JSON.stringify(fontFamilies)
+  const failedKey = failedFonts.join('|')
+  const menuFonts = useMemo(() => {
+    const list: FontFamilyOption[] = [
+      ...(JSON.parse(fontFamiliesKey) as FontFamilyOption[]),
+      ...(fontPack === 'google' && !packFailed ? GOOGLE_PACK_OPTIONS : []),
+      ...customFontOptions(JSON.parse(customFontsKey) as CustomFont[]).filter(
+        (option) => !failedKey.split('|').includes(option.value),
+      ),
+    ]
+    const seen = new Set<string>()
+    return list.filter((font) => {
+      const key = font.value.split(',')[0].replace(/['"]/g, '').trim().toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  }, [fontFamiliesKey, fontPack, packFailed, customFontsKey, failedKey])
+
   // Opções do núcleo acompanham as props
   useIsomorphicLayoutEffect(() => {
     coreRef.current?.setOptions({
@@ -460,7 +576,7 @@ const VersaEdit = forwardRef<VersaEditHandle, VersaEditProps>(function VersaEdit
       pasteSpacing,
       allowExternalMedia,
       shortcuts: { link: groups.has('link'), format: groups.has('format') },
-      fontFamilies,
+      fontFamilies: menuFonts,
       fontSizes: fontSizeOptions,
       locale,
       labels: L,
@@ -611,7 +727,7 @@ const VersaEdit = forwardRef<VersaEditHandle, VersaEditProps>(function VersaEdit
             width={toolbarWidth}
             editorWidth={frameWidth}
             showFileButtons={showFileButtons}
-            fontFamilies={fontFamilies}
+            fontFamilies={menuFonts}
             fontSizes={fontSizeOptions}
             colorPalette={colorPalette}
             highlightColors={highlightColors}

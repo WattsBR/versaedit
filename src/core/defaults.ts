@@ -5,6 +5,12 @@ export interface FontFamilyOption {
   label: string
   /** Valor CSS de font-family (com as fontes de reserva) */
   value: string
+  /**
+   * Grupo no menu (beta.4): 'system', 'sans', 'serif', 'display', 'handwriting',
+   * 'mono' ou 'custom' têm título traduzido; outro texto vira o próprio título.
+   * Sem grupo em nenhuma opção, o menu é uma lista só, como antes.
+   */
+  group?: string
 }
 
 export interface FrameOptions {
@@ -70,19 +76,17 @@ export function objectMarginStyle(margin?: ObjectMargin): Record<string, string>
   return style
 }
 
+// Fontes do sistema (beta.4): só as que existem nos computadores e celulares
+// comuns. "Padrão do sistema" é a fonte da interface de cada aparelho.
 export const DEFAULT_FONT_FAMILIES: FontFamilyOption[] = [
-  { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
-  { label: 'Courier New', value: '"Courier New", Courier, monospace' },
-  { label: 'Georgia', value: 'Georgia, "Times New Roman", serif' },
-  { label: 'Segoe UI', value: '"Segoe UI", Arial, sans-serif' },
-  { label: 'System UI', value: DEFAULT_FONT },
-  { label: 'Tahoma', value: 'Tahoma, Geneva, sans-serif' },
-  { label: 'Times New Roman', value: '"Times New Roman", Times, serif' },
-  { label: 'Trebuchet MS', value: '"Trebuchet MS", Helvetica, sans-serif' },
-  { label: 'Verdana', value: 'Verdana, Geneva, sans-serif' },
-  { label: 'sans-serif', value: 'sans-serif' },
-  { label: 'serif', value: 'serif' },
-  { label: 'monospace', value: 'monospace' },
+  { label: 'System UI', value: DEFAULT_FONT, group: 'system' },
+  { label: 'Arial', value: 'Arial, Helvetica, sans-serif', group: 'system' },
+  { label: 'Courier New', value: '"Courier New", Courier, monospace', group: 'system' },
+  { label: 'Georgia', value: 'Georgia, "Times New Roman", serif', group: 'system' },
+  { label: 'Tahoma', value: 'Tahoma, Geneva, sans-serif', group: 'system' },
+  { label: 'Times New Roman', value: '"Times New Roman", Times, serif', group: 'system' },
+  { label: 'Trebuchet MS', value: '"Trebuchet MS", Helvetica, sans-serif', group: 'system' },
+  { label: 'Verdana', value: 'Verdana, Geneva, sans-serif', group: 'system' },
 ]
 
 // Tamanhos em pontos tipográficos, como no Word (1pt = 4/3 CSS px)

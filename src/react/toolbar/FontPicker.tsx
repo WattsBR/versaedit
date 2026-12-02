@@ -1,8 +1,36 @@
-import { useEffect, useRef, useState } from 'react'
-import type { FontFamilyOption } from '../../core/defaults'
+import React, { useEffect, useRef, useState } from 'react'
+import { DEFAULT_FONT, type FontFamilyOption } from '../../core/defaults'
 import type { VersaEditCore } from '../../core/editor'
 import type { VersaEditLabels } from '../../core/i18n'
 import { useCloseOnSignal, useEscapeToClose, useKeepInViewport } from './usePopup'
+
+// Títulos traduzidos dos grupos do menu (beta.4); outro grupo usa o próprio texto
+const GROUP_LABELS: Record<string, keyof VersaEditLabels> = {
+  system: 'fontGroupSystem',
+  sans: 'fontGroupSans',
+  serif: 'fontGroupSerif',
+  display: 'fontGroupDisplay',
+  handwriting: 'fontGroupHandwriting',
+  mono: 'fontGroupMono',
+  custom: 'fontGroupCustom',
+}
+
+/** Nome da fonte no menu: a fonte da interface aparece como "Padrão do sistema" */
+export const fontOptionLabel = (font: FontFamilyOption, L: VersaEditLabels): string =>
+  font.value === DEFAULT_FONT ? L.fontSystemDefault : font.label
+
+/** Opções em grupos, na ordem em que aparecem; sem grupo nenhum, um bloco só */
+export function groupFontOptions(
+  fontFamilies: FontFamilyOption[],
+): { group: string | undefined; fonts: FontFamilyOption[] }[] {
+  const groups: { group: string | undefined; fonts: FontFamilyOption[] }[] = []
+  for (const font of fontFamilies) {
+    const last = groups[groups.length - 1]
+    if (last && last.group === font.group) last.fonts.push(font)
+    else groups.push({ group: font.group, fonts: [font] })
+  }
+  return groups
+}
 
 // Menu de famílias de fonte: pré-visualiza a fonte no trecho selecionado ao
 // passar o mouse e grava ao clicar
@@ -66,7 +94,10 @@ export function FontPicker({
         }}
       >
         <span>
-          {fontFamilies.find((font) => font.value === currentFont)?.label ?? L.fontFallback}
+          {(() => {
+            const font = fontFamilies.find((option) => option.value === currentFont)
+            return font ? fontOptionLabel(font, L) : L.fontFallback
+          })()}
         </span>
         <span aria-hidden="true">▾</span>
       </button>
@@ -84,27 +115,44 @@ export function FontPicker({
             }
           }}
         >
-          {fontFamilies.map((font) => (
-            <button
-              key={font.value}
-              type="button"
-              className="ve-font-option"
-              role="option"
-              aria-selected={currentFont === font.value}
-              style={{ fontFamily: font.value }}
-              onMouseDown={(e) => {
-                e.preventDefault()
-                core()?.saveSelection()
-              }}
-              onMouseEnter={() => core()?.previewStyle('fontFamily', font.value)}
-              onClick={() => {
-                onChoose(font.value)
-                setOpen(false)
-              }}
-            >
-              {font.label}
-            </button>
-          ))}
+          {groupFontOptions(fontFamilies).map(({ group, fonts }, index) => {
+            const options = fonts.map((font) => (
+              <button
+                key={font.value}
+                type="button"
+                className="ve-font-option"
+                role="option"
+                aria-selected={currentFont === font.value}
+                style={{ fontFamily: font.value }}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  core()?.saveSelection()
+                }}
+                onMouseEnter={() => core()?.previewStyle('fontFamily', font.value)}
+                onClick={() => {
+                  onChoose(font.value)
+                  setOpen(false)
+                }}
+              >
+                {fontOptionLabel(font, L)}
+              </button>
+            ))
+            if (!group) return <React.Fragment key={`_${index}`}>{options}</React.Fragment>
+            const title = GROUP_LABELS[group] ? L[GROUP_LABELS[group]] : group
+            return (
+              <div
+                key={`${group}-${index}`}
+                className="ve-font-group"
+                role="group"
+                aria-label={title}
+              >
+                <div className="ve-font-group-title" aria-hidden="true">
+                  {title}
+                </div>
+                {options}
+              </div>
+            )
+          })}
         </div>
       )}
     </div>

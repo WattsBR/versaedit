@@ -14,6 +14,15 @@ export {
   DEFAULT_OBJECT_MARGIN,
   objectMarginStyle,
 } from './core/defaults'
+// Fontes (beta.4): pacote do Google Fonts e fontes próprias, também para a página publicada
+export {
+  customFontsCss,
+  GOOGLE_FONT_PACK,
+  GOOGLE_FONT_PACK_URL,
+  googleFontsUrlFor,
+  usedFontFamilies,
+} from './core/font-pack'
+export type { CustomFont, CustomFontSource, GoogleFontOption } from './core/font-pack'
 // Núcleo sem React, para quem quiser montar a própria interface
 export { VersaEditCore } from './core/editor'
 export { createFrameResizer, DEFAULT_FRAME_HANDLES } from './core/frame-resize'

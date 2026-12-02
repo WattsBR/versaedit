@@ -82,6 +82,8 @@ export function PostEditor({
 | `fontFamilies` / `fontSizes`                         | arrays                                              | defaults                  | Font menu (`{ label, value }`) and sizes (pt).                                                                        |
 | `colorPalette` / `highlightColors`                   | `string[]`                                          | defaults                  | Text/paper colors and highlighter colors (`'transparent'` = none).                                                    |
 | `loadGoogleFonts`                                    | `string[]`                                          | —                         | Families to load from Google Fonts (off by default).                                                                  |
+| `fontPack`                                           | `'google'`                                          | —                         | Menu pack of 25 free Google Fonts, in groups (off by default). See [Fonts](#fonts).                                   |
+| `customFonts`                                        | `CustomFont[]`                                      | —                         | Your own fonts (name and files), loaded in the editor and added to the menu. See [Fonts](#fonts).                     |
 | `toolbar`                                            | `ToolbarGroup[]`                                    | all                       | Toolbar groups to show (see below). `[]` hides the toolbar (with `settingsPanel`, only the gear stays).               |
 | `showFileButtons`                                    | `boolean`                                           | `true`                    | Save/Open file buttons.                                                                                               |
 | `showDictation` / `speechLang` / `speechRecognition` | —                                                   | `true` / locale / browser | Dictation (see below).                                                                                                |
@@ -308,6 +310,29 @@ Shift: 1 px). `sizeControls` adds width and height fields below the area.
 - Without React: `createFrameResizer({ frame, content, handles, limits, onResize })` adds the
   handles to any frame, and `core.setContentLimit({ width, height })` keeps the content limit at
   the configured size.
+
+### Fonts
+
+The menu only lists fonts that look the same in the editor and on the published page, in three layers:
+
+1. **System (default):** System default, Arial, Courier New, Georgia, Tahoma, Times New Roman, Trebuchet MS and Verdana.
+2. **Google Fonts pack** (`fontPack="google"`): 25 free (OFL) fonts in groups — sans serif, serif, display, handwriting and code. The editor loads the pack with a single URL; the browser only downloads the fonts in use. If Google does not respond, the pack leaves the menu. When on, the editor contacts Google: mention it in your privacy policy.
+3. **Your own fonts** (`customFonts`): name and files (`.woff2` preferred). A font whose main (first) file fails to load leaves the menu.
+
+On the published page, load the same fonts:
+
+```tsx
+import { customFontsCss, googleFontsUrlFor } from 'versaedit'
+
+const brand = [{ family: 'Brand Sans', sources: [{ url: '/fonts/brand.woff2' }, { url: '/fonts/brand-bold.woff2', weight: 700 }] }]
+
+// Only the pack fonts used in the text (null when none: no request to Google)
+const href = googleFontsUrlFor(html, [fontFamily])
+{href && <link rel="stylesheet" href={href} />}
+<style>{customFontsCss(brand)}</style>
+```
+
+`GOOGLE_FONT_PACK` exports the pack list, to build your own menu with `fontFamilies`.
 
 ### Pasting from Word
 

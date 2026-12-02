@@ -113,9 +113,11 @@ export const EDITOR_CSS = `
 /* Menus suspensos */
 .ve-font-picker { position: relative; display: inline-flex; }
 .ve-font-button { min-width: 158px; display: flex; justify-content: space-between; gap: 8px; }
-.ve-font-options { position: absolute; top: calc(100% + 2px); left: 0; z-index: 130; min-width: 220px; max-height: 300px; overflow-y: auto; padding: 4px; background: #fff; border: 1px solid #ddd; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
+.ve-font-options { position: absolute; top: calc(100% + 2px); left: 0; z-index: 130; min-width: 220px; max-height: 360px; overflow-y: auto; padding: 4px; background: #fff; border: 1px solid #ddd; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
 .ve-font-option { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 4px; background: transparent; color: #333; text-align: left; cursor: pointer; }
 .ve-font-option:hover, .ve-font-option[aria-selected="true"] { background: #f0f0f0; }
+.ve-font-group + .ve-font-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid #eee; }
+.ve-font-group-title { padding: 4px 8px 2px; color: #777; font: 600 11px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
 .ve-color-picker { position: relative; display: inline-flex; align-items: center; }
 .ve-color-picker input[type="color"] { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
 .ve-color-indicator { display: block; width: 10px; height: 10px; margin-top: 1px; border-radius: 50%; border: 1px solid #bbb; box-sizing: border-box; }

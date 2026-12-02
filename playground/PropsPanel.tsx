@@ -88,39 +88,13 @@ const BOOLEANS = [
 ] as const
 
 // Props do editor que diferem do padrão do playground (só essas são passadas)
-// Fontes do playground: Montserrat no texto, Playfair Display nos títulos, um
-// menu de 15 fontes e as famílias correspondentes carregadas do Google Fonts
+// Fontes do playground (beta.4): o menu padrão do sistema mais o pacote do Google
+// Fonts (fontPack), com Montserrat no texto e Playfair Display nos títulos
 export const PLAYGROUND_FONTS = {
-  // O valor é o mesmo da opção "Montserrat" do menu: assim o menu já abre com o
-  // nome da fonte (ele só reconhece valores idênticos aos das opções)
-  fontFamily: "'Montserrat', Arial, sans-serif",
-  headingFontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif",
-  fontFamilies: [
-    { label: 'Aptos', value: 'Aptos, "Segoe UI", Arial, sans-serif' },
-    { label: 'Aptos Display', value: '"Aptos Display", Aptos, "Segoe UI", Arial, sans-serif' },
-    { label: 'Consolas', value: 'Consolas, "Courier New", monospace' },
-    { label: 'Fraunces', value: 'Fraunces, Georgia, "Times New Roman", serif' },
-    { label: 'Georgia', value: 'Georgia, "Times New Roman", serif' },
-    { label: 'Inter', value: 'Inter, Arial, sans-serif' },
-    { label: 'Montserrat', value: "'Montserrat', Arial, sans-serif" },
-    { label: 'Open Sans', value: "'Open Sans', Arial, sans-serif" },
-    { label: 'Playfair Display', value: "'Playfair Display', Georgia, 'Times New Roman', serif" },
-    { label: 'Poppins', value: 'Poppins, Arial, sans-serif' },
-    { label: 'Roboto', value: 'Roboto, Arial, sans-serif' },
-    { label: 'sans-serif', value: 'sans-serif' },
-    { label: 'Segoe UI', value: '"Segoe UI", Arial, sans-serif' },
-    { label: 'serif', value: 'serif' },
-    { label: 'Verdana', value: 'Verdana, Geneva, sans-serif' },
-  ],
-  loadGoogleFonts: [
-    'Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700',
-    'Inter:wght@300;400;500;600;700',
-    'Montserrat:wght@300;400;500;600;700',
-    'Open Sans:wght@300;400;500;600;700',
-    'Playfair Display:wght@400;500;600;700',
-    'Poppins:wght@300;400;500;600;700',
-    'Roboto:wght@300;400;500;600;700',
-  ],
+  // O mesmo valor das opções do pacote: o menu já abre com o nome da fonte
+  fontFamily: 'Montserrat, Arial, sans-serif',
+  headingFontFamily: "'Playfair Display', Georgia, serif",
+  fontPack: 'google',
 } satisfies Partial<VersaEditProps>
 
 export function settingsToProps(s: Settings): Partial<VersaEditProps> {

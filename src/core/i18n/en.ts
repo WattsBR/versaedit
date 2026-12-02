@@ -7,6 +7,15 @@ export const en = {
   redo: 'Redo (Ctrl+Y)',
   fontFamily: 'Font family',
   fontFallback: 'Font',
+  /** Menu de fontes (beta.4): a fonte da interface do aparelho e os títulos dos grupos */
+  fontSystemDefault: 'System default',
+  fontGroupSystem: 'System',
+  fontGroupSans: 'Sans serif',
+  fontGroupSerif: 'Serif',
+  fontGroupDisplay: 'Display',
+  fontGroupHandwriting: 'Handwriting',
+  fontGroupMono: 'Code',
+  fontGroupCustom: 'Custom fonts',
   fontSize: 'Font size',
   /** Separador decimal dos tamanhos na barra (13.5 pt) — beta.4 */
   decimalSeparator: '.',
