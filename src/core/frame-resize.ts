@@ -115,6 +115,11 @@ export function createFrameResizer(options: FrameResizerOptions): FrameResizer {
     }
   }
   const getSize = (): FrameSize => ({ width: frame.offsetWidth, height: frame.offsetHeight })
+  // Moldura fora do layout (aba escondida com display:none, fora do documento):
+  // as medidas dão zero e não podem virar tamanho nem aviso (beta.4)
+  const isHidden = () => !frame.isConnected || frame.getClientRects().length === 0
+  // Tamanho pedido pela aplicação com a moldura escondida: aplicado ao aparecer
+  let deferred: Partial<FrameSize> | null = null
   const isApplied = () => appliedWidth !== '' && frame.style.width === appliedWidth
 
   // Espaço que a moldura tem no layout (sem rolagem lateral na página)
@@ -147,6 +152,7 @@ export function createFrameResizer(options: FrameResizerOptions): FrameResizer {
   }
 
   const notify = () => {
+    if (isHidden()) return
     const size = getSize()
     if (sameSize(notified, size)) return
     notified = size
@@ -206,19 +212,34 @@ export function createFrameResizer(options: FrameResizerOptions): FrameResizer {
     const axes = AXES[handle]
     const start = { x: e.clientX, y: e.clientY, ...getSize() }
     el.classList.add('ve-frame-handle-active')
+    // O ponteiro fica preso à alça durante o gesto: o WebKit não o perde para
+    // outro elemento numa alça estreita (beta.4)
+    try {
+      el.setPointerCapture(e.pointerId)
+    } catch {
+      // ponteiro já solto ou sem suporte: segue com os ouvintes do documento
+    }
     options.onResize?.(getSize(), 'start')
+    const sizeAt = (ev: PointerEvent) =>
+      clamp({
+        width: start.width + axes.x * (ev.clientX - start.x),
+        height: start.height + axes.y * (ev.clientY - start.y),
+      })
     const move: PointerListener = (ev) => {
       ev.preventDefault()
-      schedule(
-        clamp({
-          width: start.width + axes.x * (ev.clientX - start.x),
-          height: start.height + axes.y * (ev.clientY - start.y),
-        }),
-      )
+      schedule(sizeAt(ev))
     }
-    const end: PointerListener = () => {
+    const end: PointerListener = (ev) => {
       pointer.stop()
       releaseGesture(content, 'frame')
+      // O tamanho final é o do ponto onde o ponteiro foi solto: o WebKit junta
+      // movimentos e pode soltar antes de entregar o último (beta.4)
+      if (ev.type === 'pointerup') schedule(sizeAt(ev))
+      try {
+        if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId)
+      } catch {
+        // já liberado
+      }
       flush()
       el.classList.remove('ve-frame-handle-active')
       options.onResize?.(getSize(), 'end')
@@ -272,7 +293,7 @@ export function createFrameResizer(options: FrameResizerOptions): FrameResizer {
   // O mesmo vale para a da esquerda, do lado de fora à esquerda.
   function placeHandles() {
     const parent = frame.parentElement
-    if (!parent) return
+    if (!parent || isHidden()) return
     const cs = window.getComputedStyle(parent)
     const box = parent.getBoundingClientRect()
     const own = frame.getBoundingClientRect()
@@ -309,6 +330,13 @@ export function createFrameResizer(options: FrameResizerOptions): FrameResizer {
   // Contêiner mudou de tamanho: o tamanho escolhido aqui nunca passa do espaço
   // disponível (a moldura encolhe e avisa com 'end'); o resto só acompanha
   const relayout = () => {
+    // Escondida: nada a medir; ao aparecer, o observador chama de novo (beta.4)
+    if (isHidden()) return
+    if (deferred) {
+      const size = deferred
+      deferred = null
+      setSize(size)
+    }
     placeHandles()
     if (isApplied() && !gestureOwner(content)) {
       // A largura gravada, não a medida: o max-width: 100% da moldura já a encolhe
@@ -323,6 +351,25 @@ export function createFrameResizer(options: FrameResizerOptions): FrameResizer {
     }
     updateValues()
     notify()
+  }
+
+  // Tamanho pedido pela aplicação. Escondida, a medida seria zero: o pedido fica
+  // guardado e é aplicado quando a moldura aparecer (beta.4)
+  function setSize(size: Partial<FrameSize>): FrameSize {
+    if (isHidden()) {
+      deferred = { ...deferred, ...size }
+      return {
+        width: size.width ?? (parseFloat(appliedWidth) || 0),
+        height: size.height ?? 0,
+      }
+    }
+    const current = getSize()
+    const next = clamp({
+      width: size.width ?? current.width,
+      height: size.height ?? current.height,
+    })
+    if (!sameSize(current, next) || !isApplied()) apply(next)
+    return getSize()
   }
 
   const listeners: Array<[HTMLElement, string, EventListener]> = []
@@ -371,15 +418,7 @@ export function createFrameResizer(options: FrameResizerOptions): FrameResizer {
   return {
     getSize,
     getLimits,
-    setSize(size) {
-      const current = getSize()
-      const next = clamp({
-        width: size.width ?? current.width,
-        height: size.height ?? current.height,
-      })
-      if (!sameSize(current, next) || !isApplied()) apply(next)
-      return getSize()
-    },
+    setSize,
     setLimits(next) {
       limits = { ...next }
       reportLimits()

@@ -1903,7 +1903,10 @@ export class VersaEditCore {
     keepReadableColumns(this.el)
   }
 
-  private handleResizeEnd: PointerListener = () => {
+  private handleResizeEnd: PointerListener = (e) => {
+    // O tamanho final é o do ponto onde o ponteiro foi solto: o WebKit junta
+    // movimentos e pode soltar antes de entregar o último (beta.4)
+    if (e?.type === 'pointerup' && this.isResizing) this.handleResizeMove(e)
     const el = this.resizeEl
     this.isResizing = false
     this.resizeEl = null
