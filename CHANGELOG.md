@@ -6,7 +6,7 @@ by the internal stabilization batches.
 
 ## [Unreleased]
 
-## [0.5.0-beta.4] - unreleased
+## [0.5.0-beta.4] - 2026-12-02
 
 ### Added
 

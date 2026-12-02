@@ -190,7 +190,8 @@ export const CONTENT = {
       developer: 'Developer',
       started: 'Development started',
       preview: 'Preview release',
-      previewValue: '<a href="https://www.npmjs.com/package/versaedit">0.5.0-beta.4</a>',
+      previewValue:
+        '<a href="https://www.npmjs.com/package/versaedit">0.5.0-beta.4</a> (2 December 2026)',
       playground: 'Playground',
       repository: 'Repository',
       writtenIn: 'Written in',
@@ -367,7 +368,8 @@ export const CONTENT = {
       developer: 'Desenvolvedor',
       started: 'Início do desenvolvimento',
       preview: 'Versão de prévia',
-      previewValue: '<a href="https://www.npmjs.com/package/versaedit">0.5.0-beta.4</a>',
+      previewValue:
+        '<a href="https://www.npmjs.com/package/versaedit">0.5.0-beta.4</a> (2 de dezembro de 2026)',
       playground: 'Playground',
       repository: 'Repositório',
       writtenIn: 'Escrito em',
@@ -539,7 +541,8 @@ export const CONTENT = {
       developer: 'Desarrollador',
       started: 'Inicio del desarrollo',
       preview: 'Versión preliminar',
-      previewValue: '<a href="https://www.npmjs.com/package/versaedit">0.5.0-beta.4</a>',
+      previewValue:
+        '<a href="https://www.npmjs.com/package/versaedit">0.5.0-beta.4</a> (2 de diciembre de 2026)',
       playground: 'Playground',
       repository: 'Repositorio',
       writtenIn: 'Escrito en',
