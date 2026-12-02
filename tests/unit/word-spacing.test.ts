@@ -167,11 +167,46 @@ describe('sanitizeRichPaste com pasteSpacing', () => {
     expect((paragraphs(out)[0] as HTMLElement).style.lineHeight).toBe('1.15')
   })
 
-  it("'preserve' não muda colagens que não vêm do Word", () => {
+  // beta.4: com 'preserve', colagens de outras origens mantêm o espaçamento dos
+  // blocos ou, sem nenhum, recebem o padrão de página (como eram vistas na origem)
+  it("'preserve' em colagem que não vem do Word: o espaçamento dos blocos fica", () => {
     const web = '<p style="margin:20px;line-height:150%">a</p><p></p><p>b</p>'
-    expect(sanitizeRichPaste(web, FAMILIES, { images: true, spacing: 'preserve' })).toBe(
-      sanitizeRichPaste(web, FAMILIES, { images: true }),
-    )
+    const out = sanitizeRichPaste(web, FAMILIES, { images: true, spacing: 'preserve' })
+    const [a, b] = paragraphs(out) as HTMLElement[]
+    expect(a.style.marginTop).toBe('15pt')
+    expect(a.style.marginBottom).toBe('15pt')
+    expect(a.style.lineHeight).toBe('1.5')
+    // Um bloco trouxe espaçamento: os outros não recebem o padrão de página
+    expect(b.getAttribute('style')).toBeNull()
+  })
+
+  it("'preserve' em colagem sem nenhum espaçamento (chat, página): padrão de página", () => {
+    const chat = '<h1>T</h1><p>a</p><ul><li><p>item</p></li></ul>'
+    const body = new DOMParser().parseFromString(
+      sanitizeRichPaste(chat, FAMILIES, { images: true, spacing: 'preserve' }),
+      'text/html',
+    ).body
+    const h1 = body.querySelector('h1') as HTMLElement
+    const p = body.querySelector(':scope > p') as HTMLElement
+    expect(h1.style.marginBottom).toBe('12pt')
+    expect(h1.style.lineHeight).toBe('')
+    expect(p.style.marginBottom).toBe('12pt')
+    expect(p.style.lineHeight).toBe('1.5')
+    // A lista continua compacta
+    expect(body.querySelector('li p')?.getAttribute('style')).toBeNull()
+  })
+
+  it('o padrão de página sobrevive a salvar e abrir de novo', () => {
+    const out = sanitizeRichPaste('<h2>T</h2><p>a</p><p>b</p>', FAMILIES, {
+      images: true,
+      spacing: 'preserve',
+    })
+    expect(sanitizeHtml(out)).toBe(out)
+  })
+
+  it("'remove' (padrão) em colagem que não vem do Word: sem espaçamento, como sempre", () => {
+    const web = '<p style="margin:20px;line-height:150%">a</p><p>b</p>'
+    expect(sanitizeRichPaste(web, FAMILIES, { images: true })).toBe('<p>a</p><p>b</p>')
   })
 
   it("'preserve' com regras maliciosas no documento: nada passa além de números", () => {

@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify'
 import { cssFontSizeToPoints } from './fonts'
 import { indentMargin, isIndentBlockquote } from './indent'
+import { liftBlocksOutOfInline, TEXT_ALIGN_TAGS, unwrapGoogleDocsWrapper } from './structure'
 import {
   LIST_STYLE_TYPES,
   normalizeListBox,
@@ -156,6 +157,8 @@ const INDENT_BLOCKS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'DIV', '
 // inline fora da lista, classes estranhas e atributos de cor antigos
 export function sanitizeHtml(html: string): string {
   const doc = new DOMParser().parseFromString(purifyHtml(html), 'text/html')
+  // O <b> sem efeito do Google Docs, se o conteúdo ainda o trouxer (beta.4)
+  unwrapGoogleDocsWrapper(doc.body)
   doc.body.querySelectorAll('*').forEach((el) => {
     const inlineStyle = el instanceof HTMLElement ? el.style : null
     const keepLayout = isLayoutElement(el)
@@ -258,7 +261,11 @@ export function sanitizeHtml(html: string): string {
       if (textDecoration && /underline|line-through/.test(textDecoration)) {
         el.style.textDecoration = textDecoration
       }
-      if (['left', 'center', 'right', 'justify'].includes(textAlign)) {
+      // Alinhamento só onde tem efeito (blocos e células), como na colagem (beta.4)
+      if (
+        TEXT_ALIGN_TAGS.has(el.tagName) &&
+        ['left', 'center', 'right', 'justify'].includes(textAlign)
+      ) {
         el.style.textAlign = textAlign
       }
       // Espaçamento antes da entrelinha: a mesma ordem da colagem (reabrir não muda o HTML)
@@ -282,5 +289,7 @@ export function sanitizeHtml(html: string): string {
       parent?.removeChild(el)
     }
   })
+  // Texto salvo com blocos dentro de elementos de linha se corrige ao abrir (beta.4)
+  liftBlocksOutOfInline(doc.body)
   return doc.body.innerHTML
 }

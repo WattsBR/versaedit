@@ -2,15 +2,24 @@
 import type { FontFamilyOption } from './defaults'
 import { cssFontSizeToPoints } from './fonts'
 import { isSafeUrl, purifyHtml } from './sanitize'
+import { liftBlocksOutOfInline, TEXT_ALIGN_TAGS, unwrapGoogleDocsWrapper } from './structure'
 import type { PendingTypingStyle } from './selection'
 import {
   formatPt,
   LINE_HEIGHT_NUMBER,
   LINE_HEIGHT_PT,
   LIST_STYLE_TYPES,
+  normalizeLineHeight,
   normalizeListBox,
   normalizeSpacing,
+  SPACING_BLOCKS,
 } from './spacing'
+
+/**
+ * Padrão de página para colagens sem espaçamento informado (beta.4): um espaço
+ * depois de parágrafos e títulos e entrelinha 1,5 nos parágrafos
+ */
+export const WEB_SPACING = { after: '12pt', lineHeight: '1.5' } as const
 import { parseWordListIndents, parseWordListLevels, reconstructWordLists } from './word-lists'
 import { isWordHtml, parseWordRules, resolveWordSpacing, type WordSpacing } from './word-styles'
 
@@ -55,8 +64,11 @@ export interface PasteOptions {
   /** Mantém as imagens coladas (endereço validado); false descarta */
   images: boolean
   /**
-   * Espaçamento de documentos do Word: 'remove' (padrão, como sempre) ou
-   * 'preserve' (espaço antes e depois, recuos, entrelinha e parágrafos vazios)
+   * Espaçamento colado: 'remove' (padrão, como sempre) ou 'preserve'. No Word:
+   * espaço antes e depois, recuos, entrelinha e parágrafos vazios. Em outras
+   * origens (páginas, chats, Google Docs — beta.4): o espaço antes e depois e a
+   * entrelinha que vierem nos blocos; sem nenhum, o padrão de página (um espaço
+   * depois de parágrafos e títulos, entrelinha 1,5 nos parágrafos)
    */
   spacing?: 'remove' | 'preserve'
   /**
@@ -130,6 +142,10 @@ export function sanitizeRichPaste(
   // e os estilos de origem serem removidos, e reaplicado normalizado no fim
   const spacing = new Map<Element, WordSpacing>()
   const preserveWord = options.spacing === 'preserve' && isWordHtml(html)
+  // Outras origens com o espaçamento preservado (beta.4): o dos blocos colados
+  // ou, se nenhum bloco trouxer espaçamento, o padrão de página (no fim)
+  const preserveWeb = options.spacing === 'preserve' && !preserveWord
+  let webSpacingFound = false
   if (preserveWord) {
     const rules = parseWordRules(html)
     pasted.body.querySelectorAll('*').forEach((block) => {
@@ -147,6 +163,8 @@ export function sanitizeRichPaste(
   pasted.body
     .querySelectorAll('script,style,meta,link,iframe,object,embed')
     .forEach((node) => node.remove())
+  // O <b id="docs-internal-guid-…"> do Google Docs não é negrito (beta.4)
+  unwrapGoogleDocsWrapper(pasted.body)
 
   const allowedTags = new Set([
     'A',
@@ -220,6 +238,26 @@ export function sanitizeRichPaste(
     const textDecoration = style?.textDecoration
     const textAlign = style?.textAlign
     const lineHeight = Number.parseFloat(style?.lineHeight ?? '')
+    // Espaçamento dos blocos de outras origens (beta.4), lido antes de limpar o estilo
+    const webSpacing: Array<[string, string]> = []
+    if (preserveWeb && style && SPACING_BLOCKS.has(element.tagName)) {
+      const basePt = fontSize ?? 12
+      for (const property of ['margin-top', 'margin-bottom'] as const) {
+        const raw = style.getPropertyValue(property)
+        const value = raw ? normalizeSpacing(property, raw, basePt) : null
+        if (value) webSpacing.push([property, value])
+      }
+      // Entrelinha em porcentagem (comum em páginas: 150%) vira múltiplo (1.5)
+      const rawLine = style.lineHeight.trim()
+      const percent = /^(\d+(?:\.\d+)?)%$/.exec(rawLine)
+      const line = percent
+        ? normalizeLineHeight(String(Number(percent[1]) / 100), basePt)
+        : rawLine && rawLine !== 'normal'
+          ? normalizeLineHeight(rawLine, basePt)
+          : null
+      if (line) webSpacing.push(['line-height', line])
+      if (webSpacing.length) webSpacingFound = true
+    }
     // Tipo de marcador das listas reconstruídas do Word (resiste ao Layout Mirror)
     const isList = preserveWord && (element.tagName === 'OL' || element.tagName === 'UL')
     const listStyle = isList ? (style?.listStyleType ?? '') : ''
@@ -255,12 +293,19 @@ export function sanitizeRichPaste(
       if (textDecoration && /underline|line-through/.test(textDecoration)) {
         style.textDecoration = textDecoration
       }
-      if (textAlign && ['left', 'center', 'right', 'justify'].includes(textAlign)) {
+      // Alinhamento só onde tem efeito: num elemento de linha ele atrapalhava os
+      // botões de alinhar (beta.4)
+      if (
+        textAlign &&
+        TEXT_ALIGN_TAGS.has(element.tagName) &&
+        ['left', 'center', 'right', 'justify'].includes(textAlign)
+      ) {
         style.textAlign = textAlign
       }
       if (Number.isFinite(lineHeight) && lineHeight >= 0.8 && lineHeight <= 3) {
         style.lineHeight = String(lineHeight)
       }
+      for (const [property, value] of webSpacing) style.setProperty(property, value)
       if (LIST_STYLE_TYPES.has(listStyle)) style.listStyleType = listStyle
       for (const [property, raw] of listBox) {
         const value = raw ? normalizeListBox(property, raw) : null
@@ -280,6 +325,24 @@ export function sanitizeRichPaste(
       const href = (element as HTMLAnchorElement).getAttribute('href') ?? ''
       if (!/^(https?:|mailto:|#)/i.test(href)) element.removeAttribute('href')
     }
+  }
+
+  // Blocos presos dentro de elementos de linha (o span de estilo do Chrome)
+  // saem para o lugar certo, com o estilo descendo para o conteúdo (beta.4)
+  liftBlocksOutOfInline(pasted.body)
+
+  // Colagem sem nenhum espaçamento informado (o botão "copiar" de chats e muitas
+  // páginas entregam HTML sem estilo), com o espaçamento preservado: o padrão de
+  // página, para o texto ficar como era visto na origem (beta.4). Parágrafos de
+  // itens de lista e de células ficam como estão (a lista continua compacta)
+  if (preserveWeb && !webSpacingFound) {
+    pasted.body.querySelectorAll<HTMLElement>('p, h1, h2, h3, h4, h5, h6').forEach((block) => {
+      if (block.closest('li, td, th')) return
+      if (!block.style.marginBottom) block.style.marginBottom = WEB_SPACING.after
+      if (block.tagName === 'P' && !block.style.lineHeight) {
+        block.style.lineHeight = WEB_SPACING.lineHeight
+      }
+    })
   }
 
   // Blocos vazios saem — mas não os que só contêm imagem, linha ou tabela. Com
