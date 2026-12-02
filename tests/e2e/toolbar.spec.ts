@@ -19,6 +19,7 @@ test('só os grupos pedidos, na ordem da barra, com separador só entre eles', a
     'Bold (Ctrl+B)',
     'Italic (Ctrl+I)',
     'Underline (Ctrl+U)',
+    'Format painter (double-click to keep it on; Esc turns it off)',
     'Insert link (Ctrl+K)',
     'Remove link',
     'Clear the editing area (deletes all content)',

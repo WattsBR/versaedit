@@ -413,6 +413,16 @@ Relate vulnerabilidades em privado — veja o [SECURITY.md](SECURITY.md) (suppor
 - Áudio e vídeo externos do conteúdo carregado não baixam dentro do editor (`allowExternalMedia`), e o
   HTML devolvido fica igual ao recebido.
 
+## Pincel de formatação
+
+O botão de pincel (grupo `format`) copia a formatação do trecho selecionado, ou do cursor, e aplica no próximo trecho que você selecionar com o mouse. Um clique sem arrastar aplica na palavra clicada.
+
+- **Um clique** no botão: aplica uma vez e desliga.
+- **Clique duplo**: fica ligado para vários trechos, até Esc ou um novo clique no botão.
+- Vão a fonte, o tamanho, a cor, o negrito, o itálico, o sublinhado, o tachado e o marca-texto. A formatação que o destino tinha sai; os links ficam.
+- Parágrafo de destino selecionado **por inteiro** recebe também o alinhamento, o espaço antes e depois, a entrelinha e o recuo da primeira linha do parágrafo de origem. O tipo do bloco (parágrafo, título, lista) não muda.
+- Um Ctrl+Z desfaz cada aplicação. API do núcleo: `startFormatPainter(sticky)`, `stopFormatPainter()` e `formatPainterMode()`.
+
 ## Teclado
 
 | Teclas                                      | Ação                                                          |
@@ -428,6 +438,7 @@ Relate vulnerabilidades em privado — veja o [SECURITY.md](SECURITY.md) (suppor
 | Ctrl+setas (Shift: 10px)                    | Move de leve a imagem ou caixa de texto selecionada           |
 | Alt+↑/↓, Alt+←/→                            | Move no fluxo do texto / flutua à esquerda ou à direita       |
 | ←/→, Home/End, Esc (barra)                  | Passa entre os controles da barra, fecha paletas              |
+| Esc (pincel ligado)                         | Desliga o pincel de formatação                                |
 
 ## Navegadores
 

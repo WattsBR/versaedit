@@ -60,6 +60,7 @@ export const ptBR: VersaEditLabels = {
   clearAll: 'Limpar a área de edição (apaga todo o conteúdo)',
   clearAllButton: 'Limpar',
   clearFormatting: 'Limpar formatação',
+  formatPainter: 'Pincel de formatação (clique duplo: fica ligado; Esc desliga)',
   left: 'Esq',
   center: 'Centro',
   right: 'Dir',

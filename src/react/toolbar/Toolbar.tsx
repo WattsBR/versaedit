@@ -1,6 +1,6 @@
 import React, { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { FontFamilyOption } from '../../core/defaults'
-import type { LinkDraft, TextboxBorder, VersaEditCore } from '../../core/editor'
+import type { FormatPainterMode, LinkDraft, TextboxBorder, VersaEditCore } from '../../core/editor'
 import type { SpeechRecognitionConstructor } from '../../core/speech'
 import type { VersaEditLabels } from '../../core/i18n'
 import {
@@ -17,6 +17,7 @@ import {
   IconLink,
   IconOpen,
   IconOutdent,
+  IconPainter,
   IconRedo,
   IconSave,
   IconTrash,
@@ -92,6 +93,8 @@ export interface ToolbarState {
   textColor: string
   bgColor: string
   textboxBorder: TextboxBorder
+  /** Pincel de formatação (beta.4) */
+  painter?: FormatPainterMode
 }
 
 export function Toolbar({
@@ -359,6 +362,25 @@ export function Toolbar({
               <ToolbarBtn onClick={run('underline')} title={shortcutTitle(L.underline)}>
                 <IconUnderline />
               </ToolbarBtn>
+              <button
+                type="button"
+                className={`ve-btn ve-painter${state.painter && state.painter !== 'off' ? ' ve-btn-on' : ''}`}
+                title={L.formatPainter}
+                aria-label={L.formatPainter}
+                aria-pressed={!!state.painter && state.painter !== 'off'}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.preventDefault()
+                  const c = core()
+                  if (!c) return
+                  // O segundo clique do clique duplo chega aqui com detail 2: fixa
+                  if (e.detail === 2) c.startFormatPainter(true)
+                  else if (c.formatPainterMode() !== 'off') c.stopFormatPainter()
+                  else c.startFormatPainter(false)
+                }}
+              >
+                <IconPainter />
+              </button>
             </Fragment>
           ),
           on('highlight') && (

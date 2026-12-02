@@ -472,6 +472,7 @@ const VersaEdit = forwardRef<VersaEditHandle, VersaEditProps>(function VersaEdit
             ...(style.paperColor !== undefined && { bgColor: style.paperColor }),
           }),
         onTextboxSelect: (textboxBorder) => patchToolbar({ textboxBorder }),
+        onFormatPainter: (painter) => patchToolbar({ painter }),
       },
     )
     coreRef.current = core

@@ -60,6 +60,8 @@ export const en = {
   clearAll: 'Clear the editing area (deletes all content)',
   clearAllButton: 'Clear',
   clearFormatting: 'Clear formatting',
+  /** Pincel de formatação (beta.4) */
+  formatPainter: 'Format painter (double-click to keep it on; Esc turns it off)',
   left: 'Left',
   center: 'Center',
   right: 'Right',

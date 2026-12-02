@@ -157,6 +157,13 @@ export const IconClearFormat = () => (
     <path d="m15 14 6 6M21 14l-6 6" />
   </Svg>
 )
+export const IconPainter = () => (
+  <Svg>
+    <rect x="4" y="3" width="13" height="6" rx="1.5" />
+    <path d="M17 6h2.5v5H11v3" />
+    <rect x="9.5" y="14" width="3" height="7" rx="1" />
+  </Svg>
+)
 export const IconMic = () => (
   <Svg>
     <rect x="9" y="3" width="6" height="11" rx="3" />

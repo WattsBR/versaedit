@@ -404,6 +404,16 @@ Report vulnerabilities privately — see [SECURITY.md](SECURITY.md) (support@ver
 - External audio/video in loaded content does not load inside the editor (`allowExternalMedia`),
   and the HTML you get back is unchanged.
 
+## Format painter
+
+The brush button (`format` group) copies the formatting of the selected text, or of the caret, and applies it to the next text you select with the mouse. A click without dragging applies it to the clicked word.
+
+- **One click** on the button: applies once and turns off.
+- **Double-click**: stays on for several selections, until Esc or another click on the button.
+- Copies font, size, color, bold, italic, underline, strikethrough and highlight. The target's previous formatting goes away; links stay.
+- A target paragraph selected **entirely** also gets the source paragraph's alignment, space before and after, line spacing and first-line indent. The block type (paragraph, heading, list) does not change.
+- One Ctrl+Z undoes each application. Core API: `startFormatPainter(sticky)`, `stopFormatPainter()` and `formatPainterMode()`.
+
 ## Keyboard
 
 | Keys                                        | Action                                                       |
@@ -419,6 +429,7 @@ Report vulnerabilities privately — see [SECURITY.md](SECURITY.md) (support@ver
 | Ctrl+arrows (Shift: 10px)                   | Nudge the selected image or text box                         |
 | Alt+↑/↓, Alt+←/→                            | Move it in the text flow / float it left or right            |
 | ←/→, Home/End, Esc (toolbar)                | Move between toolbar controls, close palettes                |
+| Esc (format painter on)                     | Turns the format painter off                                  |
 
 ## Browser support
 

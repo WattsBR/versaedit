@@ -88,6 +88,7 @@ import {
   type SelectionSnapshot,
   type SelectionType,
 } from './selection'
+import { applyFormat, readFormat, wordAt, type CopiedFormat } from './format-painter'
 import { applyInlineStyle, type InlineStyleResult } from './inline-style'
 import { isApplePlatform } from './platform'
 
@@ -177,7 +178,12 @@ export interface CoreCallbacks {
   onError?: (error: VersaEditError) => void
   /** Confirmações (sim/não, ou promessa); sem ele, confirm() */
   onConfirm?: (request: VersaEditConfirm) => boolean | Promise<boolean>
+  /** Pincel de formatação ligado uma vez ('once'), fixo ('sticky') ou desligado */
+  onFormatPainter?: (mode: FormatPainterMode) => void
 }
+
+/** Estado do pincel de formatação */
+export type FormatPainterMode = 'off' | 'once' | 'sticky'
 
 /** Código de cada aviso do editor (estável: use para traduzir ou tratar) */
 export type VersaEditErrorCode =
@@ -653,6 +659,7 @@ export class VersaEditCore {
 
   /** Remove ouvintes e temporizadores (ao desmontar o editor) */
   destroy(): void {
+    this.stopFormatPainter()
     this.observer?.disconnect()
     this.observer = null
     this.history.dispose()
@@ -1188,6 +1195,73 @@ export class VersaEditCore {
         range.intersectsNode(el),
     )
     for (const block of blocks) clearSpacing(block, indentMargin(block) !== null)
+  }
+
+  // ─── PINCEL DE FORMATAÇÃO (beta.4) ───────────────────────────────
+  // Um clique no botão copia a formatação do trecho ou do cursor e aplica uma vez
+  // no próximo trecho selecionado com o mouse (um clique sem arrastar: a palavra).
+  // Clique duplo: fica ligado até Esc ou novo clique no botão.
+  private painter: { format: CopiedFormat; sticky: boolean } | null = null
+
+  /** Estado atual do pincel */
+  formatPainterMode = (): FormatPainterMode =>
+    this.painter ? (this.painter.sticky ? 'sticky' : 'once') : 'off'
+
+  /** Copia a formatação da seleção (ou do cursor) e liga o pincel; false sem seleção */
+  startFormatPainter = (sticky = false): boolean => {
+    const range = this.getCurrentRange()
+    const format = range && isRangeWithinEditor(this.el, range) ? readFormat(this.el, range) : null
+    if (!format) return false
+    if (!this.painter) {
+      document.addEventListener('mouseup', this.handlePainterUp, true)
+      document.addEventListener('keydown', this.handlePainterKey, true)
+    }
+    this.painter = { format, sticky }
+    this.el.classList.add('ve-painting')
+    this.cb.onFormatPainter?.(sticky ? 'sticky' : 'once')
+    return true
+  }
+
+  /** Desliga o pincel */
+  stopFormatPainter = (): void => {
+    if (!this.painter) return
+    this.painter = null
+    document.removeEventListener('mouseup', this.handlePainterUp, true)
+    document.removeEventListener('keydown', this.handlePainterKey, true)
+    this.el.classList.remove('ve-painting')
+    this.cb.onFormatPainter?.('off')
+  }
+
+  private readonly handlePainterKey = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || !this.painter) return
+    e.preventDefault()
+    e.stopPropagation()
+    this.stopFormatPainter()
+  }
+
+  // Soltar o mouse no editor aplica a formatação no trecho selecionado. O trecho
+  // é lido ao soltar (o próximo clique não o troca); a aplicação vem logo depois,
+  // fora do evento do mouse.
+  private readonly handlePainterUp = (e: MouseEvent): void => {
+    if (!this.painter || e.button !== 0) return
+    if (!(e.target instanceof Node) || !this.el.contains(e.target)) return
+    const selection = window.getSelection()
+    const range = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null
+    setTimeout(() => this.paintRange(range), 0)
+  }
+
+  private paintRange(range: Range | null): void {
+    const painter = this.painter
+    if (!painter) return
+    if (range && isRangeWithinEditor(this.el, range)) {
+      const target = range.collapsed ? wordAt(range) : range
+      const styled = target && applyFormat(this.el, target, painter.format)
+      if (styled) {
+        this.savedRange = styled.cloneRange()
+        this.emitChange()
+      }
+    }
+    if (!painter.sticky) this.stopFormatPainter()
   }
 
   // ─── INSERÇÕES ───────────────────────────────────────────────────

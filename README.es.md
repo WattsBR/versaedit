@@ -423,6 +423,16 @@ Informe de vulnerabilidades de forma privada — consulte [SECURITY.md](SECURITY
 - El audio y el vídeo externos del contenido cargado no se cargan dentro del editor
   (`allowExternalMedia`), y el HTML que recibe no cambia.
 
+## Copiar formato
+
+El botón de pincel (grupo `format`) copia el formato del texto seleccionado, o del cursor, y lo aplica al próximo texto que seleccione con el ratón. Un clic sin arrastrar lo aplica a la palabra clicada.
+
+- **Un clic** en el botón: aplica una vez y se apaga.
+- **Doble clic**: queda activo para varios textos, hasta Esc o un nuevo clic en el botón.
+- Copia fuente, tamaño, color, negrita, cursiva, subrayado, tachado y resaltado. El formato anterior del destino se quita; los enlaces quedan.
+- Un párrafo de destino seleccionado **entero** recibe también la alineación, el espacio antes y después, el interlineado y la sangría de primera línea del párrafo de origen. El tipo de bloque (párrafo, título, lista) no cambia.
+- Un Ctrl+Z deshace cada aplicación. API del núcleo: `startFormatPainter(sticky)`, `stopFormatPainter()` y `formatPainterMode()`.
+
 ## Teclado
 
 | Teclas                                      | Acción                                                                        |
@@ -438,6 +448,7 @@ Informe de vulnerabilidades de forma privada — consulte [SECURITY.md](SECURITY
 | Ctrl+flechas (Mayús: 10px)                  | Desplaza la imagen o el cuadro de texto seleccionado                          |
 | Alt+↑/↓, Alt+←/→                            | Lo mueve en el flujo del texto / lo hace flotar a la izquierda o a la derecha |
 | ←/→, Inicio/Fin, Esc (barra)                | Recorre los controles de la barra, cierra las paletas                         |
+| Esc (copiar formato activo)                 | Apaga el copiado de formato                                                   |
 
 ## Compatibilidad con navegadores
 

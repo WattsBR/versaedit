@@ -60,6 +60,7 @@ export const es: VersaEditLabels = {
   clearAll: 'Limpiar el área de edición (borra todo el contenido)',
   clearAllButton: 'Limpiar',
   clearFormatting: 'Borrar formato',
+  formatPainter: 'Copiar formato (doble clic: queda activo; Esc lo apaga)',
   left: 'Izq',
   center: 'Centro',
   right: 'Der',

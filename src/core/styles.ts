@@ -116,6 +116,9 @@ export const EDITOR_CSS = `
 .ve-font-options { position: absolute; top: calc(100% + 2px); left: 0; z-index: 130; min-width: 220px; max-height: 360px; overflow-y: auto; padding: 4px; background: #fff; border: 1px solid #ddd; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
 .ve-font-option { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 4px; background: transparent; color: #333; text-align: left; cursor: pointer; }
 .ve-font-option:hover, .ve-font-option[aria-selected="true"] { background: #f0f0f0; }
+/* Pincel de formatação ligado (beta.4): botão marcado e cursor de pincel */
+.ve-btn.ve-btn-on { background: color-mix(in srgb, var(--ve-accent, #2563eb) 16%, transparent); box-shadow: inset 0 0 0 1px var(--ve-accent, #2563eb); }
+.ve-content.ve-painting, .ve-content.ve-painting * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='white' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='13' height='6' rx='1.5'/%3E%3Cpath d='M17 6h2.5v5H11v3' fill='none'/%3E%3Crect x='9.5' y='14' width='3' height='7' rx='1'/%3E%3C/svg%3E") 11 21, copy; }
 .ve-font-group + .ve-font-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid #eee; }
 .ve-font-group-title { padding: 4px 8px 2px; color: #777; font: 600 11px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
 .ve-color-picker { position: relative; display: inline-flex; align-items: center; }
